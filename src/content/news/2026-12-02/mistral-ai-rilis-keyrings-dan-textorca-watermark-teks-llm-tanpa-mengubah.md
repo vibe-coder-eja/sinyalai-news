@@ -1,0 +1,21 @@
+---
+title: "Mistral AI Rilis Keyrings dan TextOrca: Watermark Teks LLM Tanpa Mengubah Kualitas Output"
+summary: "Mistral AI (02/12) memperkenalkan Keyrings, metode watermark untuk teks model bahasa besar yang diklaim tidak mengubah distribusi token, serta TextOrca, detektor dengan nilai-p konservatif yang diklaim lebih tajam dari detektor pembanding pada tingkat false-positive yang sama."
+company: "Mistral AI"
+source: "https://mistral.ai/news/keyrings-textorca-watermark/"
+author: "Redaktur Sinyal AI News (RSAIN)"
+publishedAt: 2026-12-02T10:46:44.000Z
+draft: false
+sourceTitle: "Keyrings and TextOrca: a diversity-preserving, distortion-free watermark and a stronger detector, served under speculative decoding"
+categories: ["Standar Umum"]
+---
+
+Berdasarkan rilis resmi Mistral AI (02/12), perusahaan memperkenalkan Keyrings dan TextOrca, dua komponen yang bekerja berpasangan untuk menandai dan mendeteksi teks yang dihasilkan model bahasa besar (large language model/LLM). Keyrings adalah metode watermark yang dipasang saat proses sampling, sementara TextOrca adalah detektornya. Keduanya dirancang agar tanda air tidak terlihat oleh pembaca manusia, namun bisa dihitung secara statistik oleh pihak yang memegang kunci rahasia.
+
+Inti masalah yang dijawab Keyrings cukup praktis: bagaimana memberi tanda pada teks AI tanpa membuat kualitasnya menurun. Watermark generasi awal bekerja dengan cara memilih daftar kata "hijau" dan "merah" di setiap langkah, lalu menaikkan probabilitas kata-kata hijau. Hasilnya memang bisa ditandai, tetapi teks yang keluar jadi agak bias karena kata-kata tertentu lebih sering muncul. Keyrings mengambil jalur berbeda: distribusi probabilitas dari model dibiarkan apa adanya, tidak ada logit yang diutak-atik. Yang diganti hanya sumber keacakan saat mengambil token berikutnya. Alih-alih memakai angka acak biasa, sistem memakai fungsi pseudorandom (PRF) yang di-seed dengan kunci rahasia dan token-token sebelumnya. Karena distribusi setiap token tetap sama dengan niat model, secara teori tidak ada degradasi kualitas.
+
+Agar tidak monoton, Keyrings menyimpan beberapa "keyring" berisi kunci-kunci PRF, lalu memilih satu keyring secara tersembunyi untuk setiap permintaan. Saat pengguna mengirim prompt yang sama berulang kali, hasilnya tetap bervariasi karena keyring yang dipakai berbeda-beda. Ada pula opsi tambahan berupa Gaussian copula, yaitu mencampurkan derau privat ke dalam proses sampling dengan tingkat korelasi tertentu, yang menambah keragaman dengan sedikit mengorbankan kekuatan deteksi.
+
+Di sisi deteksi, TextOrca mengembalikan nilai-p konservatif yang valid secara konstruksi, artinya untuk teks yang bukan watermarked, kemungkinan salah terdeteksi tidak melebihi ambang yang ditetapkan. Menariknya, TextOrca tidak bergantung pada sampler Keyrings: ia juga bisa menilai skor per-token dari metode lain, dan pada keluaran TextSeal yang sama, TextOrca dilaporkan menemukan lebih banyak teks ber-watermark dibanding detektor resmi TextSeal. Pada pengujian internal Mistral AI dengan target tingkat false-positive 0,1% pada teks 256 token, Keyrings dan Keyrings plus Copula diklaim mendeteksi 91 sampai 95 persen teks ber-watermark, mengungguli pembanding seperti SynthID-Text, textGrain, dan TextSeal-2. Klaim yang sama juga disebut bertahan pada model Qwen3.6-27B dan Qwen3.5-9B, dan pada benchmark kualitas serta agen, perbedaan disebut tidak signifikan. Semua jaminan matematis metode ini disebutkan telah diperiksa secara mesin menggunakan Lean 4 dan Mathlib.
+
+Secara umum, watermark pada teks LLM adalah cara menyisipkan sinyal statistik yang tidak terasa di bacaan manusia, tetapi bisa dihitung oleh detektor yang memegang kunci. Istilah speculative decoding merujuk pada teknik mempercepat inferensi dengan menebak beberapa token sekaligus menggunakan model kecil, lalu memverifikasi dengan model besar; Mistral AI menyebut sistem mereka kompatibel dengan cara itu, sehingga tanda air tetap terpasang tanpa menambah latensi yang berarti. Karena distribusi token tidak diubah, biaya utama yang dibayar adalah pada sisi keragaman, bukan pada kualitas per kata, itulah alasan grafik evaluasi Mistral AI menampilkan trade-off antara kekuatan deteksi dan selisih skor Self-BLEU dibanding teks tanpa watermark.
