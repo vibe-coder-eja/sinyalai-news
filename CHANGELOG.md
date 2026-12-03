@@ -8,6 +8,35 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ---
 
+## [0.12.0] — 2026-12-03
+
+Rilis pencarian berita, halaman kepatuhan media siber, dua sumber baru, dan perbaikan pelaporan kuota. Mencakup PR #25 sampai #29 dan perubahan langsung ke `main`.
+
+### 🔍 Pencarian dan Filter Perusahaan di Halaman Berita (#28)
+- **Pencarian kata kunci** (judul, ringkasan, nama perusahaan) dan **filter per perusahaan** lewat menu pilihan. Pencarian berjalan lintas seluruh halaman dari indeks statis `/berita/search-index.json` (`src/pages/berita/search-index.json.ts`) yang dimuat saat pertama dipakai.
+- **Status tersimpan di URL** (`?q=...&perusahaan=...`) sehingga hasil bisa dibagikan.
+- **Tanpa JavaScript**, daftar bernomor tetap berfungsi seperti semula. Logika pencarian ada di `src/lib/news-search.ts` dengan tes di `src/__tests__/news-search.test.ts`.
+
+### 📰 Halaman Pedoman dan Kontak Redaksi (#25, #26)
+- **Halaman `/pedoman-media-siber`**: salinan Pedoman Pemberitaan Media Siber (lampiran Peraturan Dewan Pers Nomor 1/Peraturan-DP/III/2012), ditautkan di footer di bawah Tentang.
+- **Kontak redaksi** ditambahkan di halaman Tentang: email redaksi dan alamat kantor.
+
+### ➕ Sumber Baru: IBM Research dan Salesforce (#27)
+- Dua feed RSS resmi ditambahkan (`ibm-research`, `salesforce-news`), keduanya tanpa `aiFocused` sehingga disaring kata kunci AI. Diuji lewat `fetch-signals --dry-run`: IBM Research 20 item, Salesforce 10 item, tanpa error. Total sumber 29 menjadi 31.
+
+### 🐛 Varian Berbeda Tidak Lagi Dianggap Topik Sama (#29)
+- **Akar masalah**: pembanding topik membuang Gemini 4 Carbon sebagai duplikat Gemini 4 Argon (kecocokan 74%, di atas ambang 60%), sehingga berita itu tidak tayang di tiga edisi berturut-turut.
+- **Perbaikan** di `scripts/lib/topic.mjs`: dua berita dengan nama keluarga dan nomor versi sama tetapi nama varian berbeda (Carbon vs Argon, GPT-6.1 Terra vs Sol) tidak pernah dianggap sama. Tes ditambahkan di `topic.test.mjs`.
+- **Dampak terukur**: diuji pada 2.799 kandidat dari semua sumber. Dari 44 yang dibuang aturan lama, hanya 3 yang berubah (semuanya produk berbeda) dan tidak ada yang baru dibuang. Berita Gemini 4 Carbon yang terlewat ikut diterbitkan.
+
+### 🔔 Pelaporan Kuota Edisi Lebih Tenang
+Pemicu: 11 issue "Kuota edisi belum terpenuhi" (#30 sampai #40) menumpuk karena tidak pernah ditutup, sebagian besar akibat stok sumber tipis di akhir pekan dan hari libur.
+- **Issue edisi ditutup otomatis** saat run ulang memenuhi kuota.
+- **Issue baru hanya dibuka bila 0 berita tayang** (run tetap dibuat gagal). Kekurangan 1 atau 2 dari 3 berita kini hanya peringatan di log run.
+- Ke-11 issue lama sudah ditutup.
+
+---
+
 ## [0.11.0] — 2026-10-19
 
 Rilis penambahan stok berita dan pembagian ke X: edisi kosong tidak lagi lewat diam-diam, sumber bertambah dari 22 menjadi 29 (26 diambil otomatis), dan tombol bagikan ke X ditambahkan di halaman artikel. Mencakup PR #21 dan perubahan langsung ke `main`.

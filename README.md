@@ -6,12 +6,14 @@ Portal berita statis berbahasa Indonesia untuk merangkum rilis resmi industri AI
 
 - Astro 7 dengan static site generation (SSG)
 - Content Collections untuk artikel Markdown dan alur editorial berbasis Git
-- Halaman beranda, arsip berita, detail artikel, Tentang, dan 404
+- Halaman beranda, arsip berita, detail artikel, Tentang (termasuk kontak redaksi), Pedoman Pemberitaan Media Siber, dan 404
+- Pencarian berita dan filter per perusahaan di halaman Berita, lintas semua halaman lewat indeks statis `/berita/search-index.json`, status tersimpan di URL (`?q=...&perusahaan=...`)
+- Tombol bagikan artikel (WhatsApp, Telegram, Facebook, X, Email)
 - SEO: canonical URL, Open Graph, Twitter Card, sitemap, robots.txt, RSS, dan JSON-LD `NewsArticle`
 - Pipeline berita otomatis (`generate:news`): sumber RSS/Atom/HTML, seleksi redaksi berbasis skor, penulis AI via OpenRouter, validasi keluaran, dan deduplikasi sumber, topik, serta slug
 - Pipeline draf manual (`fetch:signals`) dengan pembatasan ukuran respons, timeout, dan validasi HTTPS
 - Unit test Vitest untuk pipeline (`scripts/lib`) dan utilitas situs (`src/lib`)
-- Zero JavaScript di sisi klien untuk rendering halaman
+- JavaScript klien seminimal mungkin: hanya untuk pencarian di `/berita` dan tombol bagikan. Halaman dirender statis dan daftar berita tetap berfungsi tanpa JavaScript
 
 ## Persyaratan
 
@@ -95,7 +97,7 @@ Workflow di `.github/workflows/`:
 |---|---|
 | `ci.yml` | Test dan build pada PR dan push ke `main` |
 | `deploy.yml` | Test, build, dan deploy ke GitHub Pages saat push ke `main` |
-| `auto-news.yml` | Generate berita edisi pagi (10:35 WIB) dan malam (22:05 WIB), lalu deploy. Pemicu utama eksternal, cron GitHub sebagai cadangan |
+| `auto-news.yml` | Generate berita edisi pagi (10:35 WIB) dan malam (22:05 WIB), lalu deploy. Pemicu utama eksternal, cron GitHub sebagai cadangan. Bila 0 berita tayang, run gagal dan satu issue dibuka; issue ditutup otomatis saat kuota terpenuhi di run ulang |
 | `reset-konten.yml` | Manual. Arsipkan berita lama dan tulis ulang ke branch baru untuk ditinjau |
 | `release.yml` | Saat tag `v*` didorong, buat GitHub Release dari bagian versi yang sama di `CHANGELOG.md` |
 
