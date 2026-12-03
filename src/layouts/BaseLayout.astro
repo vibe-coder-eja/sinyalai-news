@@ -29,12 +29,29 @@ const fullTitle = isHome
 const siteUrl = Astro.site || new URL("https://sinyalai.xyz");
 const canonicalURL = new URL(Astro.url.pathname, siteUrl);
 const ogImageURL = new URL(withBase(ogImage), siteUrl);
+const gaId = import.meta.env.PUBLIC_GA_ID ?? "G-2CNLTVJCL6";
+const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
 ---
 
 <!doctype html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
+
+    {enableAnalytics && (
+      <>
+        <!-- Google Analytics 4 (gtag.js) -->
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function gtag() {
+            window.dataLayer.push(arguments);
+          };
+          window.gtag("js", new Date());
+          window.gtag("config", gaId);
+        </script>
+      </>
+    )}
 
     <!-- Favicon & Touch Icons with SEO descriptions -->
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg?v=2")} />
