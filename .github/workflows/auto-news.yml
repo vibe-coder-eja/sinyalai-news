@@ -169,11 +169,14 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
-      # Situs tetap di-deploy di atas, tetapi kuota yang tidak terpenuhi tidak boleh lewat diam-diam:
-      # buka (atau perbarui) satu issue per edisi per hari, dan buat run MERAH bila 0 berita tayang
-      # supaya GitHub mengirim notifikasi gagal.
-      - name: Report unmet edition quota
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true && steps.generate.outputs.published != steps.generate.outputs.quota }}
+      # Situs tetap di-deploy di atas. Pelaporan kuota:
+      # - kuota terpenuhi: tutup issue edisi ini bila masih terbuka (mis. setelah run ulang berhasil).
+      # - 0 berita tayang: buka (atau perbarui) satu issue per edisi per hari dan buat run MERAH
+      #   supaya GitHub mengirim notifikasi gagal.
+      # - 1 sampai (kuota-1) berita: cukup peringatan di log run, tanpa membuka issue baru.
+      #   Kekurangan kecil umum terjadi di akhir pekan dan hari libur saat stok sumber tipis.
+      - name: Report edition quota
+        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true && steps.generate.outputs.published != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISHED: ${{ steps.generate.outputs.published }}
@@ -182,18 +185,32 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           TITLE="Kuota edisi belum terpenuhi: $LABEL, $(TZ=Asia/Jakarta date +%F)"
-          BODY="$LABEL menayangkan **$PUBLISHED dari $QUOTA** berita.
+          EXISTING=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+
+          if [ "$PUBLISHED" -ge "$QUOTA" ]; then
+            if [ -n "$EXISTING" ]; then
+              gh issue close "$EXISTING" --comment "Kuota terpenuhi pada run ulang: $PUBLISHED dari $QUOTA berita tayang. $RUN_URL"
+            fi
+            exit 0
+          fi
+
+          if [ "$PUBLISHED" = "0" ]; then
+            BODY="$LABEL menayangkan **$PUBLISHED dari $QUOTA** berita.
 
           Penyebab biasanya stok rilis sumber habis (sudah terpakai, terlalu tua, atau konteksnya tipis). Rincian ada di log langkah \"Run automated AI news generation\": $RUN_URL
 
           Tindakan: tambah sumber di \`scripts/sources.json\`, atau jalankan ulang edisi secara manual bila sumber baru sudah terbit."
-          EXISTING=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --body "Run ulang: $PUBLISHED dari $QUOTA berita tayang. $RUN_URL"
-          else
-            gh issue create --title "$TITLE" --body "$BODY"
-          fi
-          if [ "$PUBLISHED" = "0" ]; then
+            if [ -n "$EXISTING" ]; then
+              gh issue comment "$EXISTING" --body "Run ulang: $PUBLISHED dari $QUOTA berita tayang. $RUN_URL"
+            else
+              gh issue create --title "$TITLE" --body "$BODY"
+            fi
             echo "::error title=Tidak ada berita tayang::$LABEL menayangkan 0 dari $QUOTA berita."
             exit 1
+          fi
+
+          # Sebagian terpenuhi: peringatan saja. Bila issue edisi ini sudah terbuka, catat perkembangannya.
+          echo "::warning title=Kuota edisi belum penuh::$LABEL menayangkan $PUBLISHED dari $QUOTA berita."
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Run ulang: $PUBLISHED dari $QUOTA berita tayang. $RUN_URL"
           fi
