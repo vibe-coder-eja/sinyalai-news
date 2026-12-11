@@ -1,0 +1,21 @@
+---
+title: "AWS perkenalkan SageMaker AI optimizer, alur agen dari deskripsi tugas ke data siap latih"
+summary: "AWS memperkenalkan SageMaker AI optimizer, pengalaman berbasis agen yang membantu tim menyiapkan data, mengevaluasi, menyesuaikan, dan memantau model dalam satu alur kerja. Fitur ini tersedia di SageMaker Studio maupun lewat coding agent seperti Claude, Codex, atau Kiro."
+company: "AWS"
+source: "https://aws.amazon.com/blogs/machine-learning/accelerate-data-preparation-with-the-amazon-sagemaker-ai-optimizer/"
+author: "Redaktur Sinyal AI News (RSAIN)"
+publishedAt: 2026-12-10T17:09:29.000Z
+draft: false
+sourceTitle: "Accelerate data preparation with the Amazon SageMaker AI optimizer"
+categories: ["Penerapan Industri"]
+---
+
+Amazon Web Services (AWS) memperkenalkan SageMaker AI optimizer, sebuah pengalaman berbasis agen yang dirancang untuk mendampingi insinyur machine learning dan ilmuwan data dari awal hingga akhir siklus hidup model. Berdasarkan rilis resmi AWS (10/12), fitur ini menyatukan tahap persiapan data, evaluasi, kustomisasi model, deployment, dan pemantauan dalam satu alur kerja terpadu. Pengguna dapat mengaksesnya lewat Amazon SageMaker Studio atau melalui coding agent seperti Claude, Codex, dan Kiro.
+
+Bagi tim yang tengah memindahkan aplikasi generative AI ke tahap produksi, pekerjaan yang sering kali paling menyita waktu adalah membangun dataset evaluasi yang berkualitas, memperbaiki model yang kinerjanya belum memenuhi target, lalu memantau kualitasnya setelah peluncuran. Selama ini setiap tahap cenderung ditangani dengan alat terpisah, sehingga prosesnya bisa memakan waktu berminggu-minggu. SageMaker AI optimizer menjawab itu dengan menempatkan AI agent sebagai penghubung: pengguna cukup menjelaskan kasus penggunaan dalam bahasa sehari-hari, lalu agent menyusun rencana kerja, menjalankan tahap-tahap berat sebagai managed background jobs, dan meminta persetujuan sebelum setiap langkah yang berdampak pada biaya atau data.
+
+Tahap persiapan data menjadi fokus utama rilis ini. AWS mengakui bahwa untuk banyak tim, bagian tersulit dari fine-tuning large language model (LLM) bukanlah proses pelatihannya sendiri, melainkan membangun dataset berkualitas tinggi di muka. Sebagai contoh, sebuah tim katalog marketplace ingin mengekstrak 16 atribut terstruktur dari listing komponen sepeda yang ditulis ribuan penjual independen. Setiap atribut menghasilkan dua nilai: teks asli seperti yang tertulis di listing, dan versi ternormalisasi, misalnya "2.4in" menjadi 61 (milimeter). Model besar memang bisa melakukan ini, tetapi menjalankannya di seluruh katalog lambat dan mahal. Model kecil hasil fine-tuning dari keluarga Qwen bisa mencapai kualitas label yang tinggi untuk tugas sempit ini dengan biaya dan latensi lebih rendah.
+
+Karena tidak ada data berlabel untuk komponen sepeda, agent membuat data sintetis: listing realistis beserta labelnya, dihasilkan oleh model Claude Haiku 5.5 dengan referensi dari sumber web. Setiap label membawa skor kepercayaan, sehingga catatan dengan keyakinan rendah bisa ditandai atau disaring. Data yang dihasilkan, bukan diambil sampel, bisa mencakup setiap subkategori, merek, dan sistem satuan secara merata. Setelah disetujui, agent menyusun tiga set data: set pelatihan, set validasi, dan set uji emas yang tetap dibekukan hingga evaluasi akhir. Dari sekitar 1.100 catatan yang dihasilkan, sekitar 100 akan tereliminasi sebagai duplikat atau catatan berkualitas rendah, menyisakan 900 untuk pelatihan dan 100 untuk validasi. Set uji emas dibuat terpisah dengan seed berbeda agar benar-benar mengukur performa pada data yang belum pernah dilihat model.
+
+Secara umum, istilah fine-tuning merujuk pada proses melatih ulang model yang sudah jadi dengan data spesifik agar kemampuannya lebih tajam pada tugas tertentu. Pendekatan agent-guided seperti ini mengurangi ketergantungan pada keahlian khusus untuk pelabelan manual dan memungkinkan tim kecil menyiapkan dataset berkualitas dalam hitungan hari, bukan minggu. Setiap tahap kecuali tahap keempat memiliki titik persetujuan, dan setiap versi dataset, laporan kualitas, serta keputusan tinjauan dicatat dalam proyek SageMaker AI sehingga tim bisa menelusuri bagaimana dataset dibangun dan kembali ke versi sebelumnya bila diperlukan.
