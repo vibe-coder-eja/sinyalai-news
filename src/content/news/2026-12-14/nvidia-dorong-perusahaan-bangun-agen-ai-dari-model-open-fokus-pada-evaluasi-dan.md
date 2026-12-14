@@ -1,0 +1,23 @@
+---
+title: "NVIDIA Dorong Perusahaan Bangun Agen AI dari Model Open: Fokus pada Evaluasi dan Pembaruan Berkelanjutan"
+summary: "NVIDIA (14/12) menjelaskan strategi bagi perusahaan di tengah derasnya rilis model AI: prioritaskan pengetahuan internal, evaluasi, dan alur kerja sebagai aset untuk menyesuaikan model open seperti Nemotron. Pendekatan ini diklaim menekan biaya, mempercepat respons, dan memberi kendali lebih atas penerapan."
+company: "NVIDIA"
+source: "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/"
+author: "Redaktur Sinyal AI News (RSAIN)"
+publishedAt: 2026-12-14T17:00:57.000Z
+draft: false
+sourceTitle: "What Should Companies Invest in When AI Models Keep Getting Better?"
+categories: ["Rilis Model","Kerjasama Industri","Riset & Kebijakan"]
+---
+
+NVIDIA (14/12) merilis tulisan di blognya yang membahas arah investasi perusahaan di tengah pesatnya pembaruan model AI. Inti pesannya: ketika model dasar terus membaik setiap beberapa bulan, aset paling berharga bagi perusahaan bukan lagi modelnya, melainkan pengetahuan internal, sistem evaluasi, dan alur kerja yang bisa dipakai untuk menyesuaikan model open agar sesuai kebutuhan spesifik bisnis.
+
+Dalam tulisan tersebut, NVIDIA menjelaskan bahwa agen AI di perusahaan biasanya bekerja sebagai sistem yang menggabungkan beberapa model. Satu model merencanakan tugas, model lain membaca dokumen atau gambar, dan model lain menjalankan aksi di perangkat lunak internal. Model frontier, yaitu model besar dengan kemampuan penalaran kuat, cocok untuk tugas sulit, sementara model open seperti keluarga Nemotron unggul untuk tugas yang sering muncul dan terdefinisi jelas karena bisa disesuaikan dengan alur kerja apa pun. Banyak agen memadukan keduanya, dengan pilihan ditentukan oleh keseimbangan antara kualitas, biaya, dan kecepatan untuk tiap tugas.
+
+NVIDIA juga menyoroti empat praktik yang dilakukan perusahaan yang hasilnya terus meningkat. Pertama, evaluasi menjadi standar kinerja: dibangun dari pekerjaan nyata, evaluasi memberi tolok ukur sistem saat ini dan cara menguji model baru. Kedua, observabilitas merekam langkah-langkah agen, pemanggilan alat, hasil, biaya, dan koreksi manusia secara rinci agar kegagalan bisa dilacak. Ketiga, proses tinjauan melindungi informasi sensitif dan mengubah kegagalan yang terverifikasi menjadi instruksi, alat, evaluasi, atau data pelatihan yang lebih baik. Keempat, pemantauan pasca-penerapan melacak kualitas, latensi, penggunaan token, dan biaya per tugas sukses, dengan tim yang bertanggung jawab atas penyimpangan kinerja dan keputusan pembaruan.
+
+NVIDIA merangkum beberapa contoh hasil yang dilaporkan perusahaan pengguna. Glean menggabungkan model Nemotron yang disesuaikan untuk pencarian dengan model frontier dan melaporkan penurunan latensi sekitar 50 persen serta penggunaan token 25 persen lebih sedikit. CrowdStrike menggunakan Nemotron 3 Ultra untuk mengoordinasikan alur kerja agen keamanan sibernya, sementara model Nemotron 3 Super yang disesuaikan menulis deteksi ancaman. Scale AI dan Skydance melaporkan model Nemotron hasil penyesuaian mencapai akurasi setara model frontier Skydance untuk memo kredit vendor dengan respons 5x lebih cepat dan biaya inferensi sekitar 40x lebih rendah. CodeRabbit dan Baseten menyesuaikan Nemotron 3.5 Lightning untuk pemilihan rute tinjauan kode dalam waktu kurang dari tiga jam dengan biaya di bawah 100 dolar AS. Trajectory dan Harvey menyesuaikan model retriever Nemotron untuk riset hukum dan melaporkan peningkatan kasus relevan yang dikutip lebih dari 30 persen.
+
+NVIDIA menekankan bahwa pembaruan model sebaiknya dilakukan secara berkelanjutan, bukan sekali jadi. Shopify, lewat asisten dagang Sidekick, menjalankan siklus penyesuaian setiap malam: sampel percakapan produksi ditinjau, kegagalan dan koreksi manusia diubah menjadi contoh pelatihan, dan checkpoint Nemotron berikutnya diuji dengan standar kualitas yang sama. Setelah enam putaran, skor tugas model berbasis Nemotron naik dari sekitar 37 menjadi lebih dari 74, melampaui skor model frontier sebesar 73. NVIDIA menyediakan pustaka NeMo Gym dan NeMo RL untuk mengubah evaluasi dan pelatihan lanjutan menjadi infrastruktur yang bisa diulang.
+
+Secara umum, model open adalah model AI yang bobot dan kode pelatihannya tersedia untuk umum sehingga siapa pun bisa mengunduh, menjalankan, dan menyesuaikannya. Penyesuaian lanjutan atau post-training adalah proses melatih ulang model yang sudah jadi dengan data spesifik perusahaan agar kinerjanya lebih tepat untuk tugas tertentu. Istilah token merujuk pada potongan teks yang diproses model; semakin sedikit token yang dipakai untuk satu tugas, semakin rendah biaya yang dikeluarkan.
