@@ -1,0 +1,21 @@
+---
+title: "OpenAI: Penggunaan AI di Perusahaan Melonjak, tapi Kesenjangan antara Frontliner dan yang Tertinggal Makin Lebar"
+summary: "Berdasarkan laporan OpenAI (15/12), pemakaian AI di perusahaan lebih dari dua kali lipat sepanjang 2026, namun jurang antara perusahaan frontier dan perusahaan tipikal melebar dari 4,9 kali menjadi 8,1 kali dalam enam bulan terakhir."
+company: "OpenAI"
+source: "https://openai.com/index/enterprise-ai-in-2027"
+author: "Redaktur Sinyal AI News (RSAIN)"
+publishedAt: 2026-12-15T06:00:00.000Z
+draft: false
+sourceTitle: "AI use is accelerating. So is the gap between companies."
+categories: ["Fitur & Skills","Penerapan Industri"]
+---
+
+Penggunaan kecerdasan buatan di lingkungan perusahaan melonjak tajam sepanjang 2026, tetapi kesenjangan antara organisasi yang paling mahir dan yang masih di tengah-tengah justru ikut membesar. Berdasarkan laporan OpenAI (15/12), perusahaan tipikal—yakni mereka yang berada di sekitar nilai median—lebih dari dua kali lipat meningkatkan pemakaian AI-nya dalam setahun terakhir. Pada saat yang sama, selisih pemakaian antara perusahaan tipikal dan perusahaan frontier (sepuluh persen teratas) melebar dari 4,9 kali pada Mei menjadi 8,1 kali pada November.
+
+Laporan tersebut menyoroti apa yang disebut perusahaan frontier sebagai gambaran pekerjaan masa depan. Pada perusahaan tipikal, seorang insinyur mungkin meminta AI menjelaskan potongan kode atau menyarankan perbaikan. Pada perusahaan frontier, insinyur yang sama bisa mengoordinasikan beberapa agen AI sekaligus untuk mengerjakan tugas yang sebelumnya dianggap terlalu berat untuk ditangani. Sebagai contoh, tim teknik Asana menggunakan hingga empat agen Codex secara paralel untuk memigrasikan sistem pengujian lama yang selama ini menghambat pembaruan kode. Pekerjaan yang diestimasi memakan waktu lima tahun dengan cara lama, selesai dalam sekitar dua minggu.
+
+Fenomena agen AI—program yang bisa menjalankan tugas secara mandiri, bukan sekadar menjawab pertanyaan—makin menjadi arus utama. Pada akhir November 2026, porsi token (unit teks yang diproses model) dari produk agentik seperti ChatGPT Work, Codex, dan Dots mencapai 76 persen dari total token keluaran di lingkungan perusahaan, naik dari 38 persen enam bulan sebelumnya. Setahun sebelumnya, angka ini hanya 3 persen dan semuanya berasal dari Codex. Adopsi agen sudah melintasi batas industri: di manufaktur, 82 persen token keluaran berasal dari produk agentik, sementara di keuangan dan asuransi angkanya 62 persen. Perbedaan antarsektor cukup kecil, tetapi variasi antarsektor pekerjaan jauh lebih besar—mencapai 43 poin persentase—dengan pekerjaan di bidang komputasi, matematika, dan teknik yang paling bergantung pada agen.
+
+Kesenjangan juga tampak pada cara kerja sehari-hari. Di BNY, misalnya, tim hukum menggunakan agen AI untuk memeriksa ribuan kontrak vendor setiap tahun terhadap kebijakan bank dan regulasi yang terus berubah, sehingga waktu tinjauan hukum berkurang 75 persen. OpenAI sendiri melaporkan bahwa lebih dari 75 persen karyawannya secara rutin memakai fitur computer use—kemampuan agen mengoperasikan perangkat lunak dan menavigasi situs web—bandingkan dengan 15 persen di perusahaan frontier dan hanya 2 persen di perusahaan tipikal. Hampir 90 persen karyawan OpenAI memakai plugin yang menghubungkan agen ke data dan alat internal perusahaan, sementara di perusahaan frontier angkanya 23 persen dan di perusahaan tipikal jauh lebih rendah.
+
+Secara umum, laporan ini membaca data pemakaian AI lewat token keluaran: semakin banyak token yang dihasilkan seorang pengguna, semakin intensif pemakaian AI-nya. Frontier firms adalah sepuluh persen perusahaan dengan pemakaian tertinggi, sedangkan typical firms adalah sepuluh persen di sekitar median. Mulai 15 Desember, pelanggan ChatGPT Enterprise bisa masuk ke dasbor baru untuk membandingkan pemakaian AI organisasinya dengan tolok ukur industri. Laporan juga menyiratkan pesan bagi perusahaan yang belum masuk kategori frontier: kemampuan AI yang sudah ada saat ini—mulai dari agen, plugin, hingga fitur computer use—masih jauh dari dimanfaatkan sepenuhnya, dan menutup celah itu tidak selalu membutuhkan teknologi baru, melainkan keberanian mendelegasikan lebih banyak pekerjaan ke AI.
