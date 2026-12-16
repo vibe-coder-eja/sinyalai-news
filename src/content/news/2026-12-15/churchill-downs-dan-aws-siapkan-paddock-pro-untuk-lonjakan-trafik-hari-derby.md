@@ -1,0 +1,23 @@
+---
+title: "Churchill Downs dan AWS Siapkan Paddock PRO untuk Lonjakan Trafik Hari Derby"
+summary: "Churchill Downs menyiapkan Paddock PRO, asisten AI agen untuk taruhan di TwinSpies, menghadapi lonjakan trafik Kentucky Derby dengan dukungan AWS Generative AI Innovation Center. Optimalisasi dilakukan pada throttling, prompt, caching, dan tool calling, lalu versi berikutnya dirancang di Amazon Bedrock AgentCore dengan evaluasi ground truth dan pemain simulasi."
+company: "AWS"
+source: "https://aws.amazon.com/blogs/machine-learning/how-churchill-downs-prepared-paddock-pro-for-derby-scale-on-amazon-bedrock/"
+author: "Redaktur Sinyal AI News (RSAIN)"
+publishedAt: 2026-12-15T20:43:18.000Z
+draft: false
+sourceTitle: "How Churchill Downs prepared Paddock PRO for Derby scale on Amazon Bedrock"
+categories: ["Fitur & Skills","Penerapan Industri","Riset & Kebijakan"]
+---
+
+Berdasarkan tulisan di blog AWS (15/12), Churchill Downs menyiapkan Paddock PRO, asisten AI agen untuk taruhan di situs TwinSpires, agar mampu melayani ratusan ribu pemain dalam waktu singkat pada hari Kentucky Derby. Paddock PRO membantu pemain menjawab pertanyaan seputar kuda, jockey, dan kondisi lintasan, sekaligus menuntun mereka yang baru pertama kali memasang taruhan untuk berpikir sebelum menentukan pilihan. Karena Derby adalah hari tersibuk sepanjang tahun, tim Churchill Downs bekerja bersama ilmuwan dan arsitek dari AWS Generative AI Innovation Center selama berbulan-bulan untuk memastikan sistem tidak tumbang saat trafik memuncak.
+
+Pada awal pengerjaan, agen ini hanya mampu menangani 10 sampai 15 pertanyaan per menit dengan waktu tunggu sekitar 30 detik sebelum jawaban pertama muncul. Sementara itu, Churchill Downs memperkirakan sekitar 300.000 pemain akan memasang taruhan dalam dua jam menjelang balapan. Jika setiap pemain bertanya satu hal saja, beban yang harus ditampung melonjak sekitar 200 kali lipat dari kapasitas awal. Angka-angka tersebut merupakan klaim perusahaan seperti tertulis di sumber.
+
+Untuk menemukan titik rapuh sistem, tim melakukan uji beban terhadap kuota layanan Amazon Bedrock yang akan berlaku di akun produksi pada hari Derby. Mereka menemukan bahwa batas input token per menit menjadi penghambat pertama, karena satu pertanyaan Paddock PRO bisa memicu beberapa langkah orkestrasi dan setiap langkah mengirim ulang konteks percakapan. Solusi yang diterapkan antara lain mengajukan permohonan penambahan kuota jauh-jauh hari, menyiapkan mekanisme percobaan ulang dengan jeda yang bertambah secara eksponensial, serta memanfaatkan cross-Region inference agar permintaan otomatis dialihkan ke region AWS lain di area geografis yang sama.
+
+Tim juga memperhatikan bahwa banyak token yang dikirim sebenarnya berisi struktur data, bukan informasi baru. API TwinSpires mengembalikan JSON yang berulang, misalnya nama field yang sama pada setiap catatan dalam daftar kuda. Untuk mengatasinya, mereka mengadopsi Token-Oriented Object Notation (TOON), format ringkas yang mendeklarasikan nama field satu kali lalu menyusun nilai dalam baris-baris. TOON dipadukan dengan distillation, yaitu penggunaan model yang lebih kecil dan cepat untuk menyaring fakta penting dari respons API besar sebelum diteruskan ke model utama. Kombinasi ini memperkecil konteks di setiap langkah orkestrasi, sehingga menghemat latensi, biaya, dan kuota sekaligus.
+
+Untuk versi berikutnya, tim merancang ulang arsitektur di Amazon Bedrock AgentCore, layanan AWS untuk membangun dan menjalankan agen AI secara lebih terstruktur. Mereka menyiapkan evaluasi berbasis ground truth, yaitu membandingkan jawaban agen dengan jawaban acuan yang sudah diverifikasi, serta menggunakan pemain simulasi untuk menguji perilaku agen dalam skenario percakapan yang beragam. Pendekatan ini membantu tim mengukur kualitas jawaban, bukan hanya kecepatan respons.
+
+Secara umum, istilah agen AI merujuk pada sistem yang tidak hanya menjawab pertanyaan, tetapi juga merencanakan langkah dan memanggil alat atau API tertentu untuk menyelesaikan tugas. Dalam konteks taruhan pacuan kuda, agen seperti Paddock PRO pada dasarnya berfungsi sebagai pendamping yang merangkum data performa, kondisi cuaca, dan statistik historis menjadi saran yang bisa dipertimbangkan pemain. Karena keputusan finansial tetap di tangan pengguna, kehadiran asisten semacam ini lebih berperan sebagai pemandu informasi daripada pemberi jaminan hasil. Churchill Downs sendiri tidak menyebutkan ketersediaan Paddock PRO di luar pasar TwinSpires, sehingga pembaca di Indonesia yang tertarik mencoba layanan serupa perlu menunggu hingga produk semacam ini tersedia di platform lokal.
