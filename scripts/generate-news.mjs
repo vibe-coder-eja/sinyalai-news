@@ -4,7 +4,7 @@
  * - Fetches official AI releases from configured sources (OpenAI, Anthropic, Google, Microsoft, NVIDIA, xAI).
  * - Applies AI relevance filtering and cross-article deduplication.
  * - Rewrites signals into Indonesian straight-news articles (inverted pyramid, source by line,
- *   neutral, with relevant background) using OpenRouter (Minimax M3). Rules live in lib/ai-writer.mjs.
+ *   neutral, with relevant background) using OpenAI (GPT-6 Luna). Rules live in lib/ai-writer.mjs.
  * - Authors articles under 'Redaktur Sinyal AI News (RSAIN)'.
  */
 
@@ -53,8 +53,8 @@ function loadLocalEnv() {
 
 loadLocalEnv();
 
-const API_KEY = process.env.OPENROUTER_API_KEY;
-const MODEL = process.env.OPENROUTER_MODEL || "minimax/minimax-m3";
+const API_KEY = process.env.OPENAI_API_KEY;
+const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
 const CONTENT_DIR = path.resolve(process.cwd(), "src/content/news");
 const SOURCES_PATH = path.resolve(process.cwd(), "scripts/sources.json");
 
@@ -103,7 +103,7 @@ async function main() {
   console.log(`Dry run: ${dryRun ? "YA (tidak menyimpan file)" : "TIDAK (publikasi langsung)"}`);
 
   if (!API_KEY) {
-    console.error(`\n❌ Error: OPENROUTER_API_KEY tidak ditemukan.`);
+    console.error(`\n❌ Error: OPENAI_API_KEY tidak ditemukan.`);
     console.error(`Pastikan file .env lokal atau GitHub Repository Secrets telah terpasang.\n`);
     process.exit(1);
   }

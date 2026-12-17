@@ -10,7 +10,7 @@ Portal berita statis berbahasa Indonesia untuk merangkum rilis resmi industri AI
 - Pencarian berita dan filter per perusahaan di halaman Berita, lintas semua halaman lewat indeks statis `/berita/search-index.json`, status tersimpan di URL (`?q=...&perusahaan=...`)
 - Tombol bagikan artikel (WhatsApp, Telegram, Facebook, X, Email)
 - SEO: canonical URL, Open Graph, Twitter Card, sitemap, robots.txt, RSS, dan JSON-LD `NewsArticle`
-- Pipeline berita otomatis (`generate:news`): sumber RSS/Atom/HTML, seleksi redaksi berbasis skor, penulis AI via OpenRouter, validasi keluaran, dan deduplikasi sumber, topik, serta slug
+- Pipeline berita otomatis (`generate:news`): sumber RSS/Atom/HTML, seleksi redaksi berbasis skor, penulis AI via OpenAI, validasi keluaran, dan deduplikasi sumber, topik, serta slug
 - Pipeline draf manual (`fetch:signals`) dengan pembatasan ukuran respons, timeout, dan validasi HTTPS
 - Unit test Vitest untuk pipeline (`scripts/lib`) dan utilitas situs (`src/lib`)
 - JavaScript klien seminimal mungkin: hanya untuk pencarian di `/berita` dan tombol bagikan. Halaman dirender statis dan daftar berita tetap berfungsi tanpa JavaScript
@@ -45,7 +45,7 @@ Ada dua jalur, keduanya menulis ke `src/content/news/<YYYY-MM-DD>/`.
 **Berita otomatis** (jalur utama, dijalankan workflow `auto-news.yml` pada edisi pagi dan malam):
 
 ```bash
-# Simulasi: mencetak artikel lengkap ke log tanpa menyimpan file (butuh OPENROUTER_API_KEY)
+# Simulasi: mencetak artikel lengkap ke log tanpa menyimpan file (butuh OPENAI_API_KEY)
 npm run generate:news -- --dry-run --edition=pagi --limit=3
 ```
 
@@ -101,7 +101,7 @@ Workflow di `.github/workflows/`:
 | `reset-konten.yml` | Manual. Arsipkan berita lama dan tulis ulang ke branch baru untuk ditinjau |
 | `release.yml` | Saat tag `v*` didorong, buat GitHub Release dari bagian versi yang sama di `CHANGELOG.md` |
 
-Variabel yang dibutuhkan: secret `OPENROUTER_API_KEY` dan (opsional) variabel `OPENROUTER_MODEL`. Contoh ada di `.env.example`.
+Variabel yang dibutuhkan: secret `OPENAI_API_KEY` dan (opsional) variabel `OPENAI_MODEL`. Contoh ada di `.env.example`.
 
 > Artikel diproduksi otomatis dari rilis resmi dengan penulis AI. Tanggal tayang mengikuti tanggal rilis sumber, rilis lebih tua dari batas usia edisi (2 hari) tidak tayang, dan keluaran AI divalidasi sebelum disimpan. Riwayat perbaikan pipeline ada di [`docs/rencana-perbaikan.md`](docs/rencana-perbaikan.md) dan `CHANGELOG.md`.
 

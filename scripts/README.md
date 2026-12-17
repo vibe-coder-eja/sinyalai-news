@@ -21,7 +21,7 @@ sources.json  →  fetch RSS  →  draft .md (draft: true)  →  editorial revie
 | `scripts/lib/updates.mjs` | Pengambil catatan rilis Mintlify (blok `<Update>`), dipakai Z.ai |
 | `scripts/lib/sources.mjs` | Pemilihan sumber aktif |
 | `scripts/lib/source-context.mjs` | Konteks halaman sumber untuk penulis AI |
-| `scripts/lib/ai-writer.mjs` | Prompt dan pemanggilan penulis AI (OpenRouter) |
+| `scripts/lib/ai-writer.mjs` | Prompt dan pemanggilan penulis AI (OpenAI) |
 | `scripts/lib/validate.mjs` | Validasi keluaran AI (format, gaya, batas teknis) |
 | `scripts/lib/editor.mjs` | Seleksi kandidat, keseimbangan kategori, batas per perusahaan |
 | `scripts/lib/editions.mjs` | Profil edisi pagi dan malam |

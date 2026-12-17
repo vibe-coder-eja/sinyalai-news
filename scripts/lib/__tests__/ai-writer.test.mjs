@@ -57,7 +57,7 @@ describe("generateArticleWithAI", () => {
     ).rejects.toThrow(/API key is required/);
   });
 
-  it("calls OpenRouter and returns parsed result on successful fetch", async () => {
+  it("calls OpenAI and returns parsed result on successful fetch", async () => {
     const mockResponse = {
       choices: [
         {
@@ -87,6 +87,17 @@ describe("generateArticleWithAI", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [endpoint, init] = fetchMock.mock.calls[0];
+    expect(endpoint).toBe("https://api.openai.com/v1/chat/completions");
+    expect(init.headers).toEqual({
+      Authorization: "Bearer sk-test-key",
+      "Content-Type": "application/json",
+    });
+    const sent = JSON.parse(init.body);
+    expect(sent.model).toBe("gpt-6-luna");
+    expect(sent.reasoning_effort).toBe("high");
+    expect(sent.response_format).toEqual({ type: "json_object" });
+    expect(sent.temperature).toBeUndefined();
     expect(result.title).toBe("xAI Hadirkan Fitur Baru");
     expect(result.summary).toBe(VALID_SUMMARY);
   });

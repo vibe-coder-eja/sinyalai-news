@@ -1,12 +1,13 @@
 /**
- * AI Writer Module using OpenRouter and Minimax M3.
+ * AI Writer Module using OpenAI (GPT-6 Luna).
  * Adheres strictly to Humanizer writing rules and Indonesian journalistic standards.
  */
 
 import { assertValidArticle, ArticleValidationError } from "./validate.mjs";
 
-const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "minimax/minimax-m3";
+const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
+const DEFAULT_MODEL = "gpt-6-luna";
+const DEFAULT_REASONING_EFFORT = "high";
 
 export const SYSTEM_PROMPT = `Anda adalah Redaktur Sinyal AI News (RSAIN).
 Anda menulis berita untuk pembaca umum di Indonesia tentang rilis resmi industri kecerdasan buatan dan teknologi. Sumbernya hampir selalu berbahasa Inggris. Tugas Anda bukan menerjemahkan, melainkan menjelaskan: pembaca awam harus paham apa yang terjadi dan mengapa itu relevan bagi mereka.
@@ -152,7 +153,7 @@ export function parseAIJsonResponse(rawText) {
 }
 
 /**
- * Calls OpenRouter to write an article with Minimax M3 adhering to Humanizer standards.
+ * Calls OpenAI to write an article with GPT-6 Luna adhering to Humanizer standards.
  * Retries up to 3 attempts; rejected output is sent back to the model as feedback.
  * @param {object} params
  * @param {string} params.title - Original source title
@@ -162,9 +163,10 @@ export function parseAIJsonResponse(rawText) {
  * @param {string} [params.sourceText] - Teks halaman sumber resmi (opsional, konteks tambahan)
  * @param {string} [params.editionFocus] - Fokus penulisan edisi (editions.mjs `writerFocus`)
  * @param {string} [params.releaseDate] - Tanggal rilis sumber "dd/mm"; wajib tertulis di isi artikel sebagai atribusi
- * @param {string} params.apiKey - OpenRouter API key
- * @param {string} [params.model] - Model ID (default minimax/minimax-m3)
- * @param {number} [params.timeoutMs=90000] - Request timeout (90s default)
+ * @param {string} params.apiKey - OpenAI API key
+ * @param {string} [params.model] - Model ID (default gpt-6-luna)
+ * @param {string} [params.reasoningEffort] - Reasoning effort (default high)
+ * @param {number} [params.timeoutMs=120000] - Request timeout (120s default)
  * @returns {Promise<{ title: string, summary: string, body: string }>}
  */
 export async function generateArticleWithAI({
@@ -177,10 +179,11 @@ export async function generateArticleWithAI({
   editionFocus = "",
   apiKey,
   model = DEFAULT_MODEL,
-  timeoutMs = 90000,
+  reasoningEffort = DEFAULT_REASONING_EFFORT,
+  timeoutMs = 120000,
 }) {
   if (!apiKey) {
-    throw new Error("OpenRouter API key is required");
+    throw new Error("OpenAI API key is required");
   }
 
   const prompt = [
@@ -204,33 +207,31 @@ export async function generateArticleWithAI({
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = await fetch(OPENROUTER_ENDPOINT, {
+      const res = await fetch(OPENAI_ENDPOINT, {
         method: "POST",
         signal: controller.signal,
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "https://sinyalai.xyz/",
-          "X-Title": "Sinyal AI News",
         },
         body: JSON.stringify({
           model,
+          reasoning_effort: reasoningEffort,
           response_format: { type: "json_object" },
           messages,
-          temperature: 0.2,
         }),
       });
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        throw new Error(`OpenRouter API error (HTTP ${res.status}): ${errText.slice(0, 300)}`);
+        throw new Error(`OpenAI API error (HTTP ${res.status}): ${errText.slice(0, 300)}`);
       }
 
       const data = await res.json();
       const rawContent = data.choices?.[0]?.message?.content;
 
       if (!rawContent) {
-        throw new Error("Empty response choice received from OpenRouter");
+        throw new Error("Empty response choice received from OpenAI");
       }
 
       try {
