@@ -52,15 +52,58 @@ function readMetaContent(html, names) {
 function stripSiteSuffix(title, siteName) {
   if (!title) return "";
   const cleaned = title.trim();
-  if (siteName) {
-    for (const sep of [" | ", " — ", " - ", " :: "]) {
-      const suffix = `${sep}${siteName}`;
-      if (cleaned.toLowerCase().endsWith(suffix.toLowerCase()) && cleaned.length > suffix.length + 10) {
+  const candidates = siteName ? [siteName, "Hugging Face", "GitHub"] : ["Hugging Face", "GitHub"];
+  for (const name of candidates) {
+    for (const sep of [" | ", " — ", " - ", " :: ", " · "]) {
+      const suffix = `${sep}${name}`;
+      if (cleaned.toLowerCase().endsWith(suffix.toLowerCase()) && cleaned.length > suffix.length + 6) {
         return cleaned.slice(0, -suffix.length).trim();
       }
     }
   }
   return cleaned;
+}
+
+/**
+ * Mengubah URL halaman repo Hugging Face atau GitHub menjadi URL raw README.md.
+ * @param {string} url
+ * @returns {string}
+ */
+export function resolveRawReadmeUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "";
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const parts = parsed.pathname.split("/").filter(Boolean);
+
+  if (host === "huggingface.co") {
+    if ((parts[0] === "datasets" || parts[0] === "spaces") && parts.length === 3) {
+      return `https://huggingface.co/${parts[0]}/${parts[1]}/${parts[2]}/raw/main/README.md`;
+    }
+    if (parts.length === 2 && !["models", "datasets", "spaces", "collections", "papers", "blog", "docs"].includes(parts[0])) {
+      return `https://huggingface.co/${parts[0]}/${parts[1]}/raw/main/README.md`;
+    }
+  }
+
+  if (host === "github.com" && parts.length === 2) {
+    return `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/HEAD/README.md`;
+  }
+
+  return "";
+}
+
+function cleanMarkdownReadme(md, limit = MAX_CONTEXT_CHARS) {
+  const withoutYaml = String(md || "").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+  const clean = withoutYaml
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\r/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return truncateAtWord(clean, limit);
 }
 
 function hostnameLabel(hostname) {
@@ -212,7 +255,19 @@ export async function prepareUrlArticle({
     ? extractPageMetadata(fetched.html, finalUrl)
     : { title: "", summary: "", publishedAt: null, siteName: "", sourceText: "", url: finalUrl };
 
-  const sourceText = manualText || meta.sourceText;
+  let sourceText = manualText || meta.sourceText;
+  if (!manualText) {
+    const rawReadmeUrl = resolveRawReadmeUrl(finalUrl);
+    if (rawReadmeUrl) {
+      const readmeRes = await fetcher(rawReadmeUrl);
+      if (readmeRes.ok && readmeRes.html) {
+        const readmeText = cleanMarkdownReadme(readmeRes.html);
+        if (readmeText.length > sourceText.length) {
+          sourceText = readmeText;
+        }
+      }
+    }
+  }
   const resolvedCompany = (company || "").trim() || inferCompanyFromUrl(finalUrl, sources, meta.siteName);
   const resolvedDate = explicitDate || meta.publishedAt || new Date();
   const dateMissing = !explicitDate && !meta.publishedAt;

@@ -36,18 +36,10 @@ export function isFetchableUrl(value) {
 }
 
 /**
- * Ubah HTML menjadi teks polos ringkas (paragraf utama saja).
- * @param {string} html
- * @param {number} [limit]
+ * @param {string} fragment
  */
-export function htmlToContextText(html, limit = MAX_CONTEXT_CHARS) {
-  if (typeof html !== "string" || !html) return "";
-  const main =
-    html.match(/<article[\s\S]*?<\/article>/i)?.[0] ||
-    html.match(/<main[\s\S]*?<\/main>/i)?.[0] ||
-    html;
-
-  const text = main
+function fragmentToText(fragment) {
+  return fragment
     .replace(/<(script|style|noscript|svg|nav|header|footer|form|iframe)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<\/(p|div|li|h[1-6]|br|tr)>/gi, "\n")
@@ -64,8 +56,38 @@ export function htmlToContextText(html, limit = MAX_CONTEXT_CHARS) {
     // buang baris pendek (menu, tombol, label) dan sisakan kalimat bermakna
     .filter((l) => l.length >= 40)
     .join("\n");
+}
 
-  return truncateAtWord(text, limit);
+/**
+ * Ubah HTML menjadi teks polos ringkas (paragraf utama saja).
+ * Mengutamakan <article> terpanjang jika substansial; jika hanya berupa kartu kecil
+ * (mis. sidebar koleksi di Hugging Face), jatuh ke <main> atau seluruh dokumen.
+ * @param {string} html
+ * @param {number} [limit]
+ */
+export function htmlToContextText(html, limit = MAX_CONTEXT_CHARS) {
+  if (typeof html !== "string" || !html) return "";
+
+  const articles = [...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)].map((m) =>
+    fragmentToText(m[0]),
+  );
+  const bestArticle = articles.reduce((best, cur) => (cur.length > best.length ? cur : best), "");
+  if (bestArticle.length >= 300) {
+    return truncateAtWord(bestArticle, limit);
+  }
+
+  const mains = [...html.matchAll(/<main\b[^>]*>[\s\S]*?<\/main>/gi)].map((m) =>
+    fragmentToText(m[0]),
+  );
+  const bestMain = mains.reduce((best, cur) => (cur.length > best.length ? cur : best), "");
+
+  let best = bestMain.length >= bestArticle.length ? bestMain : bestArticle;
+  if (best.length < 200) {
+    const full = fragmentToText(html);
+    if (full.length > best.length) best = full;
+  }
+
+  return truncateAtWord(best, limit);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractPageMetadata, inferCompanyFromUrl, prepareUrlArticle } from "../url-article.mjs";
+import { extractPageMetadata, inferCompanyFromUrl, prepareUrlArticle, resolveRawReadmeUrl } from "../url-article.mjs";
 
 describe("inferCompanyFromUrl", () => {
   const sources = [
@@ -86,5 +86,38 @@ describe("prepareUrlArticle", () => {
         fetcher: async () => ({ ok: false, status: 403, error: "HTTP 403 Forbidden" }),
       }),
     ).rejects.toThrow(/HTTP 403 Forbidden/);
+  });
+
+  it("resolves raw README URL for Hugging Face and GitHub repos and prefers longer README content", async () => {
+    expect(resolveRawReadmeUrl("https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214")).toBe(
+      "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/main/README.md",
+    );
+    expect(resolveRawReadmeUrl("https://github.com/vercel/ai")).toBe(
+      "https://raw.githubusercontent.com/vercel/ai/HEAD/README.md",
+    );
+
+    const prepared = await prepareUrlArticle({
+      url: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      company: "DeepSeek",
+      date: "2026-12-17",
+      fetcher: async (u) => {
+        if (u.endsWith("/README.md")) {
+          return {
+            ok: true,
+            finalUrl: u,
+            html: "---\nlicense: mit\n---\n# DeepSeek-V4.1-Flash\n\n" + "Model ini mendukung konteks panjang dan inferensi cepat untuk pengembang. ".repeat(5),
+          };
+        }
+        return {
+          ok: true,
+          finalUrl: u,
+          html: "<html><head><title>deepseek-ai/DeepSeek-V4.1-Flash-1214 · Hugging Face</title></head><body><article>Card</article></body></html>",
+        };
+      },
+    });
+
+    expect(prepared.title).toBe("deepseek-ai/DeepSeek-V4.1-Flash-1214");
+    expect(prepared.sourceText).toContain("DeepSeek-V4.1-Flash");
+    expect(prepared.sourceText).not.toContain("license: mit");
   });
 });

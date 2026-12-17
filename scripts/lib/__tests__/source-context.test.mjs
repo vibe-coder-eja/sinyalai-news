@@ -23,6 +23,19 @@ describe("htmlToContextText", () => {
   it("returns empty string for empty input", () => {
     expect(htmlToContextText("")).toBe("");
   });
+
+  it("falls back to <main> when <article> is only a small sidebar card", () => {
+    const html = `<html><body>
+      <article><a href="/collection">Collection</a></article>
+      <main>
+        <p>DeepSeek-V4.1-Flash menghadirkan peningkatan efisiensi inferensi dan konteks panjang untuk pengembang AI.</p>
+        <p>Model tersedia dengan lisensi terbuka dan bobot lengkap untuk dijalankan secara lokal maupun cloud.</p>
+      </main>
+    </body></html>`;
+    const text = htmlToContextText(html);
+    expect(text).toContain("DeepSeek-V4.1-Flash");
+    expect(text).toContain("lisensi terbuka");
+  });
 });
 
 describe("fetchSourceText", () => {
