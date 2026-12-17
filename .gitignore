@@ -24,5 +24,8 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
+# Claude Code local settings
+.claude/
+
 dev-*.log
 ~$*
