@@ -1,0 +1,13 @@
+Sinyal AI News (https://sinyalai.xyz) adalah media berita berbahasa Indonesia yang merangkum rilis resmi perusahaan AI dunia menjadi berita ringkas, netral, dan selalu menautkan sumber aslinya.
+
+Masalahnya sederhana. Pengumuman penting di industri AI, seperti model baru, perubahan harga API, atau fitur agen, hampir selalu terbit pertama kali dalam bahasa Inggris di blog dan halaman rilis masing-masing perusahaan. Pembaca Indonesia yang perlu mengikutinya harus membuka banyak situs, menerjemahkan, lalu memilah sendiri mana yang penting.
+
+Sinyal AI News menjalankan jalur redaksi otomatis. Dua kali sehari, pukul 10.35 dan 22.05 WIB, pipeline memantau 31 sumber resmi dari 21 perusahaan dan organisasi, memberi skor relevansi pada setiap rilis, membuang topik yang sudah pernah tayang, lalu memilih hingga tiga berita per edisi. Komponen AI-nya adalah model bahasa (lewat OpenRouter) yang berperan sebagai redaktur: menulis ulang rilis ke bahasa Indonesia dengan format piramida terbalik, menyebut sumber dan tanggal rilis di awal, menulis klaim perusahaan sebagai klaim, dan menjelaskan istilah teknis untuk pembaca awam.
+
+Pembedanya ada pada lapisan pengaman di sekeliling model. Setiap keluaran harus lolos validator: atribusi sumber dan tanggal, batas panjang, larangan klise dan kata sifat penilai, serta larangan teks asing. Bila gagal, model menulis ulang hingga tiga kali. Seleksi dibatasi dua berita per perusahaan dan menjaga keseimbangan kategori. Validator ini memeriksa bentuk dan gaya, bukan kebenaran fakta, dan belum ada peninjauan manusia untuk tiap artikel. Karena itu setiap berita wajib menautkan rilis resminya agar pembaca bisa memeriksa sendiri.
+
+Tahap saat ini: produk sudah berjalan publik sebagai versi 0.12.0. Sejak 5 Oktober 2026 sudah tayang 318 berita, dilengkapi pencarian dengan filter perusahaan, RSS, halaman Pedoman Pemberitaan Media Siber, dan 247 tes otomatis. Saya membangun dan mengoperasikannya sendiri sebagai solo founder. Yang belum ada: revenue, data pengguna, trafik, dan umpan balik terukur. Kebutuhan pembaca masih berupa hipotesis. Langkah berikutnya adalah wawancara pembaca sasaran, pengukuran kunjungan, dan audit akurasi atas sampel berita.
+
+Format demo: tayangan langsung situs. Saya akan menelusuri satu berita dari rilis resmi sampai artikel berbahasa Indonesia, mencocokkan angkanya dengan sumber, lalu menunjukkan pencarian, filter perusahaan, dan cara alur otomatis bekerja.
+
+Nilai yang diharapkan: developer, pengelola produk, dan peminat AI di Indonesia dapat mengikuti rilis AI penting dalam bahasa sendiri dengan lebih cepat, tanpa kehilangan akses ke sumber resminya.
