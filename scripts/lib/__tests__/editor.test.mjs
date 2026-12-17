@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { isFreshEnough, isToday, sortCandidatesByPriority, selectEditorialEdition, computeCategoryShares, effectiveScore } from "../editor.mjs";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { isFreshEnough, isToday, sortCandidatesByPriority, selectEditorialEdition, computeCategoryShares, effectiveScore, curateCandidatesWithAI, selectEditorialEditionWithAI } from "../editor.mjs";
 import { EDITIONS, getEdition, editionBoost, resolveEditionByTime } from "../editions.mjs";
 
 describe("isToday", () => {
@@ -454,5 +454,92 @@ describe("batas per perusahaan", () => {
       referenceDate: ref,
     });
     expect(selected.length).toBe(2);
+  });
+});
+
+describe("kurator AI (curateCandidatesWithAI & selectEditorialEditionWithAI)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const ref = new Date("2026-12-17T03:35:00Z");
+  const mk = (company, title, score) => ({
+    source: { company },
+    item: {
+      link: `https://${company.toLowerCase()}.com/${title.toLowerCase().replace(/\W+/g, "-")}`,
+      title,
+      summary: `Ringkasan resmi ${title}`,
+      publishedAt: new Date(ref.getTime() - 3600 * 1000),
+    },
+    priority: { priorityScore: score, categories: ["Rilis Model"] },
+    effectiveScore: score,
+  });
+
+  it("memilih kandidat sesuai urutan AI, menyimpan alasan, dan tetap membatasi maks 2 per perusahaan", async () => {
+    const cands = [
+      mk("OpenAI", "OpenAI Rilis Satu", 50),
+      mk("OpenAI", "OpenAI Rilis Dua", 49),
+      mk("OpenAI", "OpenAI Rilis Tiga", 48),
+      mk("Anthropic", "Anthropic Rilis Penting", 45),
+    ];
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                selected: [
+                  { index: 3, reason: "Rilis berdampak dari Anthropic" },
+                  { index: 0, reason: "Rilis model utama OpenAI" },
+                  { index: 1, reason: "Pembaruan kedua OpenAI" },
+                  { index: 2, reason: "OpenAI ketiga harus ditolak batas per perusahaan" },
+                ],
+              }),
+            },
+          },
+        ],
+      }),
+    });
+
+    const picked = await curateCandidatesWithAI({
+      candidates: cands,
+      limit: 3,
+      apiKey: "sk-test",
+    });
+
+    expect(picked.map((p) => p.item.title)).toEqual([
+      "Anthropic Rilis Penting",
+      "OpenAI Rilis Satu",
+      "OpenAI Rilis Dua",
+    ]);
+    expect(picked[0].aiReason).toBe("Rilis berdampak dari Anthropic");
+  });
+
+  it("fallback ke urutan skor deterministik bila panggilan API kurator gagal", async () => {
+    const cands = [
+      mk("Google", "Google Model", 50),
+      mk("Anthropic", "Anthropic Model", 45),
+    ];
+    let fallbackErr = null;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      text: async () => "server error",
+    });
+
+    const picked = await selectEditorialEditionWithAI({
+      allFeedItems: cands,
+      limit: 2,
+      referenceDate: ref,
+      apiKey: "sk-test",
+      onCuratorFallback: (err) => {
+        fallbackErr = err;
+      },
+    });
+
+    expect(fallbackErr?.message).toMatch(/HTTP 500/);
+    expect(picked.map((p) => p.source.company)).toEqual(["Google", "Anthropic"]);
   });
 });

@@ -3,10 +3,13 @@
  * Adheres strictly to Humanizer writing rules and Indonesian journalistic standards.
  */
 
-import { assertValidArticle, ArticleValidationError } from "./validate.mjs";
+import {
+  assertValidArticle,
+  ArticleValidationError,
+  factCheckArticleWithAI,
+} from "./validate.mjs";
+import { DEFAULT_MODEL, parseJsonObject, requestOpenAIJson } from "./openai.mjs";
 
-const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
-const DEFAULT_MODEL = "gpt-6-luna";
 const DEFAULT_REASONING_EFFORT = "high";
 
 export const SYSTEM_PROMPT = `Anda adalah Redaktur Sinyal AI News (RSAIN).
@@ -98,27 +101,12 @@ function buildRetryFeedback(problems) {
  * @returns {{ title: string, summary: string, body: string }}
  */
 export function parseAIJsonResponse(rawText) {
-  if (typeof rawText !== "string") {
-    throw new Error("Invalid LLM response: empty or non-string output");
-  }
-
-  // Remove markdown code fences like ```json ... ``` or ``` ... ```
-  let cleaned = rawText.trim();
-  if (cleaned.startsWith("```")) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-  }
-
-  // If there are leading/trailing characters outside the outermost braces:
-  const firstBrace = cleaned.indexOf("{");
-  const lastBrace = cleaned.lastIndexOf("}");
-  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
-  }
-
   let parsed;
   try {
-    parsed = JSON.parse(cleaned);
-  } catch {
+    parsed = parseJsonObject(rawText);
+  } catch (err) {
+    if (typeof rawText !== "string") throw err;
+    const cleaned = rawText.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     // Robust fallback: Extract title, summary, and body if unescaped quotes or newlines occurred in body
     const titleMatch = cleaned.match(/"title"\s*:\s*"((?:\\.|[^"\\])*)"/);
     const summaryMatch = cleaned.match(/"summary"\s*:\s*"((?:\\.|[^"\\])*)"/);
@@ -166,6 +154,8 @@ export function parseAIJsonResponse(rawText) {
  * @param {string} params.apiKey - OpenAI API key
  * @param {string} [params.model] - Model ID (default gpt-6-luna)
  * @param {string} [params.reasoningEffort] - Reasoning effort (default high)
+ * @param {boolean} [params.factCheck=false] - Jalankan pemeriksa fakta AI setelah validasi aturan
+ * @param {string} [params.factCheckReasoningEffort="medium"] - Reasoning effort untuk pemeriksa fakta
  * @param {number} [params.timeoutMs=120000] - Request timeout (120s default)
  * @returns {Promise<{ title: string, summary: string, body: string }>}
  */
@@ -180,6 +170,8 @@ export async function generateArticleWithAI({
   apiKey,
   model = DEFAULT_MODEL,
   reasoningEffort = DEFAULT_REASONING_EFFORT,
+  factCheck = false,
+  factCheckReasoningEffort = "medium",
   timeoutMs = 120000,
 }) {
   if (!apiKey) {
@@ -203,39 +195,41 @@ export async function generateArticleWithAI({
 
   let lastError;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
     try {
-      const res = await fetch(OPENAI_ENDPOINT, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          reasoning_effort: reasoningEffort,
-          response_format: { type: "json_object" },
-          messages,
-        }),
+      const { rawContent } = await requestOpenAIJson({
+        apiKey,
+        model,
+        reasoningEffort,
+        messages,
+        timeoutMs,
+        parseFallback: (raw) => parseAIJsonResponse(raw),
       });
 
-      if (!res.ok) {
-        const errText = await res.text().catch(() => "");
-        throw new Error(`OpenAI API error (HTTP ${res.status}): ${errText.slice(0, 300)}`);
-      }
-
-      const data = await res.json();
-      const rawContent = data.choices?.[0]?.message?.content;
-
-      if (!rawContent) {
-        throw new Error("Empty response choice received from OpenAI");
-      }
-
       try {
-        return assertValidArticle(parseAIJsonResponse(rawContent), { company, releaseDate });
+        const article = assertValidArticle(parseAIJsonResponse(rawContent), { company, releaseDate });
+        if (factCheck) {
+          const check = await factCheckArticleWithAI({
+            article,
+            company,
+            releaseDate,
+            sourceTitle: title,
+            sourceSummary: summary,
+            sourceText,
+            apiKey,
+            model,
+            reasoningEffort: factCheckReasoningEffort,
+            onFallback: (err) => {
+              console.warn(`      ⚠️ Pemeriksa fakta AI dilewati (${err.message}).`);
+            },
+          });
+          if (!check.approved && check.problems.length > 0) {
+            throw new ArticleValidationError(
+              `Pemeriksa fakta menemukan masalah: ${check.problems.join("; ")}`,
+              check.problems,
+            );
+          }
+        }
+        return article;
       } catch (err) {
         // Beri tahu model apa yang salah agar percobaan berikutnya tidak mengulang kesalahan yang sama.
         const problems = err instanceof ArticleValidationError ? err.problems : [err.message];
@@ -250,8 +244,6 @@ export async function generateArticleWithAI({
       if (attempt < MAX_ATTEMPTS) {
         console.warn(`      ⚠️ Upaya ${attempt}/${MAX_ATTEMPTS} gagal (${err.message}). Mengulang kembali...`);
       }
-    } finally {
-      clearTimeout(timer);
     }
   }
 

@@ -20,6 +20,8 @@
  */
 
 import { normalizeUrl } from "./dedupe.mjs";
+import { DEFAULT_MODEL, requestOpenAIJson } from "./openai.mjs";
+import { truncateAtWord } from "./text.mjs";
 import { editionBoost } from "./editions.mjs";
 import { buildTopic, makeWeigher, findSameTopic } from "./topic.mjs";
 import { releaseSkipReason } from "./release-tags.mjs";
@@ -280,4 +282,166 @@ export function selectEditorialEdition(params) {
   }
 
   return selected;
+}
+
+const CURATOR_SYSTEM_PROMPT = `Anda adalah Pemimpin Redaksi Sinyal AI News, portal berita teknologi AI berbahasa Indonesia.
+Tugas Anda adalah memilih berita AI paling bernilai, berdampak, dan beragam dari daftar kandidat rilis resmi untuk satu edisi tayang.
+
+KRITERIA KURASI:
+1. Utamakan rilis nyata yang relevan bagi pembaca/developer/praktisi AI: rilis model baru, fitur agen/alat baru, infrastruktur/hardware/SDK, riset berdampak, atau kemitraan strategis.
+2. Hindari pengumuman seremonial/PR kosong (acara internal, ucapan selamat, rekap mingguan tanpa rilis baru) jika masih ada kandidat yang lebih substansial.
+3. Jaga keberagaman sumber: maksimal 2 artikel dari perusahaan yang sama; utamakan perusahaan yang berbeda bila skornya seimbang.
+4. Hindari memilih dua kandidat yang membahas topik/peristiwa yang sama secara makna, dan hindari memilih topik yang tumpang tindih dengan daftar artikel yang baru saja terbit.
+5. Patuhi fokus edisi bila disediakan.
+
+FORMAT KELUARAN:
+Keluarkan HANYA objek JSON valid tanpa teks tambahan:
+{
+  "selected": [
+    { "index": 0, "reason": "alasan singkat Bahasa Indonesia (maks 15 kata)" }
+  ]
+}`;
+
+/**
+ * Kurasi lanjutan berbasis AI atas kandidat pendek hasil seleksi deterministik.
+ * Menghormati batas `MAX_PER_COMPANY` dan selalu fallback ke urutan awal bila API gagal.
+ *
+ * @param {object} params
+ * @param {Array<object>} params.candidates
+ * @param {number} params.limit
+ * @param {object} [params.edition]
+ * @param {Array<object>} [params.existingEntries]
+ * @param {string} [params.apiKey]
+ * @param {string} [params.model]
+ * @param {"none"|"minimal"|"low"|"medium"|"high"|"xhigh"} [params.reasoningEffort="low"]
+ * @param {number} [params.timeoutMs=45000]
+ * @param {(err: Error) => void} [params.onFallback]
+ * @returns {Promise<Array<object>>}
+ */
+export async function curateCandidatesWithAI({
+  candidates = [],
+  limit = 3,
+  edition,
+  existingEntries = [],
+  apiKey,
+  model = DEFAULT_MODEL,
+  reasoningEffort = "low",
+  timeoutMs = 45000,
+  onFallback = () => {},
+}) {
+  if (!apiKey || candidates.length <= 1) {
+    return candidates.slice(0, limit);
+  }
+
+  const recentTitles = existingEntries
+    .filter((e) => !e.draft && !e.archived && (e.title || e.sourceTitle))
+    .sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime())
+    .slice(0, 12)
+    .map((e) => `- [${e.company || "?"}] ${e.title || e.sourceTitle}`);
+
+  const candidateLines = candidates.map((c, idx) => {
+    const date = c.item?.publishedAt instanceof Date ? c.item.publishedAt.toISOString().slice(0, 10) : "?";
+    const cats = (c.priority?.categories || []).join(", ");
+    const snip = truncateAtWord((c.item?.summary || "").replace(/\s+/g, " ").trim(), 180);
+    return [
+      `[${idx}] ${c.source?.company || "?"} | ${date} | Skor:${c.effectiveScore ?? c.priority?.priorityScore ?? 10} | ${cats}`,
+      `    Judul: ${c.item?.title || ""}`,
+      ...(snip ? [`    Cuplikan: ${snip}`] : []),
+    ].join("\n");
+  });
+
+  const userPrompt = [
+    `Target jumlah pilihan: ${Math.min(limit, candidates.length)} kandidat (urutkan dari prioritas #1 paling layak tayang).`,
+    ...(edition?.focus ? [`Fokus Edisi (${edition.label || edition.id}): ${edition.focus}`] : []),
+    ...(recentTitles.length ? [`\nArtikel terbaru yang sudah terbit (hindari topik yang tumpang tindih):\n${recentTitles.join("\n")}`] : []),
+    `\nDaftar kandidat:\n${candidateLines.join("\n")}`,
+  ].join("\n");
+
+  try {
+    const { parsed } = await requestOpenAIJson({
+      apiKey,
+      model,
+      reasoningEffort,
+      timeoutMs,
+      messages: [
+        { role: "system", content: CURATOR_SYSTEM_PROMPT },
+        { role: "user", content: userPrompt },
+      ],
+    });
+
+    const picks = Array.isArray(parsed?.selected) ? parsed.selected : [];
+    const chosen = [];
+    const seen = new Set();
+    const companyCounts = new Map();
+
+    const tryPick = (idx, reason) => {
+      if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length || seen.has(idx)) return false;
+      const cand = candidates[idx];
+      const company = cand.source?.company || cand.item?.company || "unknown";
+      const used = companyCounts.get(company) || 0;
+      if (used >= MAX_PER_COMPANY) return false;
+      seen.add(idx);
+      companyCounts.set(company, used + 1);
+      chosen.push(reason ? { ...cand, aiReason: String(reason).trim() } : cand);
+      return true;
+    };
+
+    for (const entry of picks) {
+      if (chosen.length >= limit) break;
+      const idx = typeof entry === "number" ? entry : entry?.index;
+      const reason = typeof entry === "object" && entry ? entry.reason : "";
+      tryPick(idx, reason);
+    }
+
+    // Lengkapi bila AI mengembalikan lebih sedikit dari kuota.
+    for (let i = 0; i < candidates.length && chosen.length < limit; i++) {
+      tryPick(i, "");
+    }
+
+    return chosen;
+  } catch (err) {
+    onFallback(err);
+    return candidates.slice(0, limit);
+  }
+}
+
+/**
+ * Menjalankan seleksi aturan cepat lalu kurasi AI pada pool kandidat teratas.
+ * @param {object} params
+ * @param {number} [params.candidatePoolLimit]
+ * @param {string} [params.apiKey]
+ * @param {string} [params.model]
+ * @param {"none"|"minimal"|"low"|"medium"|"high"|"xhigh"} [params.reasoningEffort]
+ * @param {(err: Error) => void} [params.onCuratorFallback]
+ */
+export async function selectEditorialEditionWithAI(params) {
+  const {
+    limit = 3,
+    candidatePoolLimit = Math.max(limit * 3, 15),
+    apiKey,
+    model = DEFAULT_MODEL,
+    reasoningEffort = "low",
+    onCuratorFallback,
+    ...editorialParams
+  } = params;
+
+  const pool = selectEditorialEdition({
+    ...editorialParams,
+    limit: Math.min(20, Math.max(limit, candidatePoolLimit)),
+  });
+
+  if (pool.length <= 1 || !apiKey) {
+    return pool.slice(0, limit);
+  }
+
+  return curateCandidatesWithAI({
+    candidates: pool,
+    limit,
+    edition: editorialParams.edition,
+    existingEntries: editorialParams.existingEntries,
+    apiKey,
+    model,
+    reasoningEffort,
+    onFallback: onCuratorFallback,
+  });
 }

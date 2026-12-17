@@ -244,4 +244,26 @@ describe("generateArticleWithAI validation and context", () => {
     const second = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
     expect(second).toHaveLength(2);
   });
+
+  it("retries with fact-check feedback when factCheck is enabled and rejects the first draft", async () => {
+    const draft1 = { title: "xAI Hadirkan Fitur Baru", summary: VALID_SUMMARY, body: VALID_BODY };
+    const draft2 = { title: "xAI Hadirkan Fitur Baru Resmi", summary: VALID_SUMMARY, body: VALID_BODY };
+    const fcReply = (approved, problems = []) => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify({ approved, problems }) } }] }),
+    });
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(reply(draft1))
+      .mockResolvedValueOnce(fcReply(false, ["Angka tidak sesuai dengan sumber asli."]))
+      .mockResolvedValueOnce(reply(draft2))
+      .mockResolvedValueOnce(fcReply(true, []));
+    globalThis.fetch = fetchMock;
+
+    const result = await generateArticleWithAI({ ...params, factCheck: true });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(result.title).toBe("xAI Hadirkan Fitur Baru Resmi");
+    const retryMessages = JSON.parse(fetchMock.mock.calls[2][1].body).messages;
+    expect(retryMessages[3].content).toContain("Angka tidak sesuai dengan sumber asli.");
+  });
 });

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { findArticleProblems, assertValidArticle } from "../validate.mjs";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { findArticleProblems, assertValidArticle, factCheckArticleWithAI } from "../validate.mjs";
 
 const summary =
   "OpenAI memperkenalkan GPT-6.1 Sol, model untuk coding dan penggunaan komputer dengan tarif API lebih rendah.";
@@ -139,5 +139,60 @@ describe("assertValidArticle", () => {
   it("returns the article when valid and throws otherwise", () => {
     expect(assertValidArticle(ok, { company: "OpenAI" })).toBe(ok);
     expect(() => assertValidArticle({ ...ok, summary: "x" }, { company: "OpenAI" })).toThrow(/Validasi artikel gagal/);
+  });
+});
+
+describe("factCheckArticleWithAI", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("mengembalikan approved: false beserta daftar masalah bila editor fakta menemukan kesalahan", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                approved: false,
+                problems: ["Harga API disebut $1 per juta token padahal sumber tidak menyebut harga."],
+              }),
+            },
+          },
+        ],
+      }),
+    });
+
+    const res = await factCheckArticleWithAI({
+      article: ok,
+      company: "OpenAI",
+      releaseDate: "17/12",
+      sourceTitle: "OpenAI introduces GPT-6.1 Sol",
+      sourceSummary: "Model update",
+      sourceText: "Official source text.",
+      apiKey: "sk-test",
+    });
+
+    expect(res.approved).toBe(false);
+    expect(res.problems[0]).toContain("Harga API");
+  });
+
+  it("fallback meloloskan bila panggilan API gagal jaringan", async () => {
+    let fallbackErr = null;
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("network down"));
+
+    const res = await factCheckArticleWithAI({
+      article: ok,
+      company: "OpenAI",
+      sourceTitle: "OpenAI introduces GPT-6.1 Sol",
+      apiKey: "sk-test",
+      onFallback: (err) => {
+        fallbackErr = err;
+      },
+    });
+
+    expect(fallbackErr?.message).toBe("network down");
+    expect(res).toEqual({ approved: true, problems: [], skipped: true });
   });
 });

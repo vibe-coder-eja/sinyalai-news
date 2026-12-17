@@ -20,7 +20,7 @@ import { loadExistingArticles, normalizeUrl } from "./lib/dedupe.mjs";
 import { slugify } from "./lib/slug.mjs";
 import { writePublishedArticle, toIsoDate } from "./lib/markdown.mjs";
 import { formatDayMonth } from "./lib/text.mjs";
-import { selectEditorialEdition, isToday } from "./lib/editor.mjs";
+import { selectEditorialEditionWithAI, isToday } from "./lib/editor.mjs";
 import { getEdition, resolveEditionByTime, FALLBACK_MAX_AGE_DAYS } from "./lib/editions.mjs";
 import { generateArticleWithAI } from "./lib/ai-writer.mjs";
 import { fetchSourceText } from "./lib/source-context.mjs";
@@ -189,7 +189,7 @@ async function main() {
       console.log(`\n🔁 Kuota belum terpenuhi (${totalPublished} dari ${editionQuota}). Mencari rilis cadangan hingga ${tierMaxAge} hari...`);
     }
 
-    const selectedArticles = selectEditorialEdition({
+    const selectedArticles = await selectEditorialEditionWithAI({
       allFeedItems: candidatePool,
       existingUrls,
       // Ambil kandidat cadangan: yang gagal validasi/konteks tipis digantikan kandidat berikutnya.
@@ -198,6 +198,11 @@ async function main() {
       maxAgeDays: tierMaxAge,
       edition: editionProfile,
       existingEntries,
+      apiKey: API_KEY,
+      model: MODEL,
+      onCuratorFallback: (err) => {
+        console.warn(`   ⚠️ Kurator AI dilewati, memakai urutan skor aturan (${err.message}).`);
+      },
       onSkip: ({ reason, candidate, match }) => {
         console.log(
           `   ⏭️ Dilewati (${reason}): "${candidate.item.title}"` +
@@ -217,6 +222,7 @@ async function main() {
       const tag = cand.priority.categories.join(", ");
       console.log(`   ${idx + 1}. [${isCurToday ? "HARI INI" : "HARI SEBELUMNYA"} | ${cand.source.company} | ${tag} (Skor: ${cand.priority.priorityScore}, efektif: ${cand.effectiveScore})]:`);
       console.log(`      "${cand.item.title}"`);
+      if (cand.aiReason) console.log(`      Alasan Kurator AI: ${cand.aiReason}`);
       console.log(`      Sumber: ${cand.item.link}`);
     });
 
@@ -261,6 +267,7 @@ async function main() {
           editionFocus: editionProfile.writerFocus,
           apiKey: API_KEY,
           model: MODEL,
+          factCheck: true,
         });
 
         // Judul sudah memuat nama perusahaan (divalidasi), jadi slug cukup dari judul.
