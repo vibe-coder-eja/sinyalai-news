@@ -1,0 +1,112 @@
+name: Terbitkan Berita dari URL
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'URL artikel/blog resmi (wajib HTTPS)'
+        required: true
+        type: string
+      company:
+        description: 'Nama perusahaan (opsional, otomatis terdeteksi bila kosong)'
+        required: false
+        default: ''
+        type: string
+      date:
+        description: 'Tanggal rilis YYYY-MM-DD (opsional, otomatis terdeteksi bila kosong)'
+        required: false
+        default: ''
+        type: string
+      contextText:
+        description: 'Teks artikel cadangan (opsional, isi hanya bila web sumber memblokir bot)'
+        required: false
+        default: ''
+        type: string
+      dryRun:
+        description: 'Mode simulasi (tanpa simpan/deploy)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  publish-from-url:
+    name: Publish Article from URL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate and validate article from URL
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
+          PUBLISH_URL: ${{ inputs.url }}
+          PUBLISH_COMPANY: ${{ inputs.company }}
+          PUBLISH_DATE: ${{ inputs.date }}
+          PUBLISH_TEXT: ${{ inputs.contextText }}
+          DRY_RUN: ${{ inputs.dryRun }}
+        run: node scripts/publish-url.mjs
+
+      - name: Run test suite
+        run: npm run test
+
+      - name: Build static site with Astro
+        run: npm run build
+
+      - name: Commit and push article to main branch
+        if: ${{ inputs.dryRun != true }}
+        run: |
+          if [ -n "$(git status --porcelain src/content/news)" ]; then
+            git config --global user.name "Redaktur Sinyal AI News (RSAIN)"
+            git config --global user.email "rsain@sinyalai.users.noreply.github.com"
+            git add src/content/news/
+            git commit -m "feat(news): terbit manual dari URL [skip ci]"
+            for attempt in 1 2 3; do
+              git pull --rebase origin main && git push origin main && exit 0
+              echo "Push gagal pada percobaan $attempt, mengulang..."
+              git rebase --abort 2>/dev/null || true
+              sleep $((attempt * 5))
+            done
+            echo "Push ke main gagal setelah 3 percobaan."
+            exit 1
+          else
+            echo "Tidak ada artikel baru yang dihasilkan."
+          fi
+
+      - name: Rebuild site from synced main
+        if: ${{ inputs.dryRun != true }}
+        run: npm run build
+
+      - name: Upload GitHub Pages artifact
+        if: ${{ inputs.dryRun != true }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages
+        if: ${{ inputs.dryRun != true }}
+        id: deployment
+        uses: actions/deploy-pages@v5

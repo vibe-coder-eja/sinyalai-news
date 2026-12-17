@@ -40,13 +40,19 @@ Build statis tersedia di `dist/`.
 
 ## Pipeline konten
 
-Ada dua jalur, keduanya menulis ke `src/content/news/<YYYY-MM-DD>/`.
+Ada tiga jalur, seluruhnya menulis ke `src/content/news/<YYYY-MM-DD>/`.
 
 **Berita otomatis** (jalur utama, dijalankan workflow `auto-news.yml` pada edisi pagi dan malam):
 
 ```bash
 # Simulasi: mencetak artikel lengkap ke log tanpa menyimpan file (butuh OPENAI_API_KEY)
 npm run generate:news -- --dry-run --edition=pagi --limit=3
+```
+
+**Terbit manual dari URL** (dari link blog/rilis bebas, juga bisa dipicu lewat workflow `publish-url.yml`):
+
+```bash
+npm run publish:url -- --url="https://..." --dry-run
 ```
 
 **Draf manual** dari feed RSS/Atom, ditulis dengan `draft: true`:
@@ -98,6 +104,7 @@ Workflow di `.github/workflows/`:
 | `ci.yml` | Test dan build pada PR dan push ke `main` |
 | `deploy.yml` | Test, build, dan deploy ke GitHub Pages saat push ke `main` |
 | `auto-news.yml` | Generate berita edisi pagi (10:35 WIB) dan malam (22:05 WIB), lalu deploy. Pemicu utama eksternal, cron GitHub sebagai cadangan. Bila 0 berita tayang, run gagal dan satu issue dibuka; issue ditutup otomatis saat kuota terpenuhi di run ulang |
+| `publish-url.yml` | Manual. Terbitkan 1 berita langsung dari URL artikel/blog bebas (termasuk di luar `sources.json`), validasi, lalu deploy |
 | `reset-konten.yml` | Manual. Arsipkan berita lama dan tulis ulang ke branch baru untuk ditinjau |
 | `release.yml` | Saat tag `v*` didorong, buat GitHub Release dari bagian versi yang sama di `CHANGELOG.md` |
 

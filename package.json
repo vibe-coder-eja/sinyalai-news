@@ -12,6 +12,7 @@
     "astro": "astro",
     "fetch:signals": "node scripts/fetch-signals.mjs",
     "generate:news": "node scripts/generate-news.mjs",
+    "publish:url": "node scripts/publish-url.mjs",
     "test": "vitest run"
   },
   "dependencies": {
