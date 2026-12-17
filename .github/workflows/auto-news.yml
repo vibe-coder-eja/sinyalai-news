@@ -2,8 +2,8 @@ name: Automated News Pipeline (RSAIN)
 
 # Pemicu utama: pemicu eksternal (cron-job.org) memanggil workflow_dispatch tepat 10:35 dan
 # 22:05 WIB dengan nama edisi eksplisit (lihat docs/jadwal-tayang.md).
-# Cron GitHub di bawah hanya cadangan: antrean schedule GitHub molor 4-7 jam, jadi run
-# terjadwal dilewati bila edisi yang sama sudah tayang dalam 10 jam terakhir.
+# Cron GitHub di bawah hanya cadangan: antrean schedule GitHub bisa molor 4-16 jam, jadi run
+# terjadwal dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir.
 on:
   schedule:
     # 10:35 WIB (UTC+7) = 03:35 UTC (menghindari antrean padat di menit :00 dan :30)
@@ -58,8 +58,8 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # Edisi: input dispatch (pagi/malam) > jadwal cron yang memicu > kosong (skrip menebak dari jam WIB).
-      # Run terjadwal dilewati bila edisi yang sama sudah tayang dalam 10 jam terakhir
+      # Edisi: input dispatch (pagi/malam) > jadwal cron yang memicu > tebak dari jam WIB (04:00-18:59 pagi, lainnya malam).
+      # Run terjadwal dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir
       # (penanda "edition=<nama>" ada di pesan commit). Dispatch selalu jalan.
       - name: Resolve edition and check duplicate broadcast
         id: edition
@@ -75,15 +75,22 @@ jobs:
             EDITION="pagi"
           elif [ "$CRON" = "5 15 * * *" ]; then
             EDITION="malam"
+          else
+            HOUR_WIB=$(TZ=Asia/Jakarta date +%-H)
+            if [ "$HOUR_WIB" -ge 4 ] && [ "$HOUR_WIB" -lt 19 ]; then
+              EDITION="pagi"
+            else
+              EDITION="malam"
+            fi
           fi
           echo "name=$EDITION" >> "$GITHUB_OUTPUT"
-          echo "Edisi: ${EDITION:-auto (ditebak dari jam WIB)}"
+          echo "Edisi: $EDITION"
 
           SKIP=false
           if [ "$EVENT_NAME" = "schedule" ] && [ -n "$EDITION" ]; then
-            if [ -n "$(git log --since='10 hours ago' --grep="edition=$EDITION" --format=%h origin/main)" ]; then
+            if [ -n "$(git log --since='20 hours ago' --grep="edition=$EDITION" --format=%h origin/main)" ]; then
               SKIP=true
-              echo "::notice title=Run cadangan dilewati::Edisi $EDITION sudah tayang dalam 10 jam terakhir."
+              echo "::notice title=Run cadangan dilewati::Edisi $EDITION sudah tayang dalam 20 jam terakhir."
             fi
           fi
           echo "skip=$SKIP" >> "$GITHUB_OUTPUT"

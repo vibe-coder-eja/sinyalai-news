@@ -11,7 +11,7 @@ Cron bawaan GitHub Actions (`on: schedule`) tidak menjamin ketepatan. Pada 6–1
 | Lapisan | Peran |
 | --- | --- |
 | Pemicu eksternal (cron-job.org) | **Utama.** Memanggil `workflow_dispatch` tepat waktu dengan nama edisi eksplisit. |
-| Cron GitHub di `auto-news.yml` | **Cadangan.** Dilewati bila edisi yang sama sudah tayang dalam 10 jam terakhir. |
+| Cron GitHub di `auto-news.yml` | **Cadangan.** Dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir. |
 
 Penjaga cadangan membaca penanda `edition=<nama>` di pesan commit `chore(news): automated edition broadcast`. Bila pemicu eksternal gagal atau tidak menghasilkan artikel, cron GitHub yang molor tetap menayangkan edisi itu.
 
