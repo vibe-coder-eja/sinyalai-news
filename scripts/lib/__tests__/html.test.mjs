@@ -154,3 +154,59 @@ describe("parseListing: tautan berdiri sendiri (ai.meta.com/blog)", () => {
     expect(parseListing(featured, BASE)).toHaveLength(1);
   });
 });
+
+describe("parseListing: struktur kartu modern Anthropic (/news, /engineering, /research)", () => {
+  it("mengabaikan wrapper <article> bersarang serta link kategori, dan membaca baris daftar serta kartu carousel", () => {
+    const html = `
+      <article class="hero">
+        <h1>News</h1><span>December 17, 2026</span>
+        <article class="featured">
+          <header><p><a href="/news/announcements">Announcements</a></p><time>Dec 5, 2026</time></header>
+          <a href="/news/joint-statement-cryptography">
+            <h3>Joint statement from Anthropic and OpenAI</h3>
+            <p>Ringkasan pernyataan bersama.</p>
+          </a>
+        </article>
+      </article>
+      <div class="carousel">
+        <header><a href="/news/features">Features</a><time>Sep 21, 2026</time></header>
+        <a href="/features/ebola-response"><h2>The Situation Report</h2></a>
+        <p>Ringkasan fitur.</p>
+      </div>
+      <div class="row">
+        <div><a href="/news/model-hardware-standard-arm"><span><h3>Advancing the Model Hardware Standard with Arm</h3></span></a></div>
+        <div><a href="/news/model-hardware-standard-arm"><p>Kerja sama dengan Arm untuk standar perangkat keras agen.</p></a></div>
+        <div><a href="/news/announcements">Announcements</a></div>
+        <div><time>Dec 16, 2026</time></div>
+      </div>`;
+
+    const items = parseListing(html, BASE);
+    expect(items).toHaveLength(3);
+    expect(items.map((i) => i.link)).toEqual([
+      "https://www.anthropic.com/news/joint-statement-cryptography",
+      "https://www.anthropic.com/features/ebola-response",
+      "https://www.anthropic.com/news/model-hardware-standard-arm",
+    ]);
+    expect(items[0].title).toBe("Joint statement from Anthropic and OpenAI");
+    expect(items[0].summary).toBe("Ringkasan pernyataan bersama.");
+    expect(items[0].publishedAt?.toISOString()).toBe("2026-12-05T00:00:00.000Z");
+    expect(items[2].title).toBe("Advancing the Model Hardware Standard with Arm");
+    expect(items[2].publishedAt?.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(items[2].summary).toContain("Kerja sama dengan Arm");
+  });
+
+  it("membaca pola <h3><a href>Judul</a></h3> pada halaman engineering/research", () => {
+    const html = `
+      <article>
+        <header><a href="/research/team/economics">Economics</a><time>Dec 15, 2026</time></header>
+        <div><h3><a href="/institute/scaling-agents">Evidence from scaling agents at Anthropic</a></h3>
+        <p>Agents now outnumber employees at Anthropic.</p></div>
+      </article>`;
+    const items = parseListing(html, "https://www.anthropic.com/research");
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toBe("Evidence from scaling agents at Anthropic");
+    expect(items[0].link).toBe("https://www.anthropic.com/institute/scaling-agents");
+    expect(items[0].publishedAt?.toISOString()).toBe("2026-12-15T00:00:00.000Z");
+    expect(items[0].summary).toBe("Agents now outnumber employees at Anthropic.");
+  });
+});

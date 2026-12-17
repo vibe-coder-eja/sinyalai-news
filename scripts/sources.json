@@ -22,6 +22,26 @@
       "notes": "Halaman resmi (tanpa RSS resmi), di-parse dari HTML oleh scripts/lib/html.mjs. Mirror lama: https://raw.githubusercontent.com/Olshansk/rss-feeds/master/feeds/feed_anthropic_news.xml"
     },
     {
+      "id": "anthropic-engineering",
+      "company": "Anthropic",
+      "type": "html",
+      "url": "https://www.anthropic.com/engineering",
+      "home": "https://www.anthropic.com/engineering",
+      "enabled": true,
+      "aiFocused": true,
+      "notes": "Blog teknis Anthropic Engineering, di-parse dari HTML oleh scripts/lib/html.mjs."
+    },
+    {
+      "id": "anthropic-research",
+      "company": "Anthropic",
+      "type": "html",
+      "url": "https://www.anthropic.com/research",
+      "home": "https://www.anthropic.com/research",
+      "enabled": true,
+      "aiFocused": true,
+      "notes": "Publikasi riset Anthropic Research, di-parse dari HTML oleh scripts/lib/html.mjs."
+    },
+    {
       "id": "nvidia-blog",
       "company": "NVIDIA",
       "type": "rss",

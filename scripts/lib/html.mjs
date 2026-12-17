@@ -156,48 +156,146 @@ export function parseListing(html, baseUrl) {
   }
 
   if (byLink.size === 0) {
+    for (const item of parseArticleBlocks(html, baseUrl)) byLink.set(item.link, item);
+    for (const item of parseHeadingTimeCards(html, baseUrl)) {
+      const existing = byLink.get(item.link);
+      if (!existing || (!existing.summary && item.summary)) {
+        byLink.set(item.link, item);
+      }
+    }
+  }
+  if (byLink.size === 0) {
     for (const item of parseOverlayCards(html, baseUrl)) byLink.set(item.link, item);
   }
   if (byLink.size === 0) {
     for (const item of parseStandaloneLinkCards(html, baseUrl)) byLink.set(item.link, item);
-  }
-  if (byLink.size === 0) {
-    for (const item of parseArticleBlocks(html, baseUrl)) byLink.set(item.link, item);
   }
 
   return [...byLink.values()];
 }
 
 /**
+ * Ekstrak URL & judul dari tautan artikel di dalam fragmen HTML.
+ * Mengutamakan tautan yang berpasangan dengan heading (`<a><h*>...</h*></a>` atau
+ * `<h*><a ...>...</a></h*>`), sehingga tautan kategori sebelum judul (mis. Anthropic)
+ * tidak tertangkap keliru.
+ * @param {string} block
+ * @param {string} baseUrl
+ * @param {boolean} [requireHeadingLink=false]
+ * @returns {{ link: string, title: string } | null}
+ */
+function extractArticleLinkAndTitle(block, baseUrl, requireHeadingLink = false) {
+  const resolveLink = (rawHref) => {
+    try {
+      const url = new URL(decodeHtml(rawHref), baseUrl).toString();
+      return isSecureUrl(url) ? url : "";
+    } catch {
+      return "";
+    }
+  };
+
+  for (const m of block.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>((?:(?!<\/a>)[\s\S])*?)<\/a>/gi)) {
+    const heading = m[2].match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
+    if (!heading) continue;
+    const link = resolveLink(m[1]);
+    const title = decodeHtml(heading[1]);
+    if (link && title) return { link, title };
+  }
+
+  for (const m of block.matchAll(/<h[1-6][^>]*>((?:(?!<\/h[1-6]>)[\s\S])*?)<\/h[1-6]>/gi)) {
+    const a = m[1].match(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!a) continue;
+    const link = resolveLink(a[1]);
+    const title = decodeHtml(a[2]);
+    if (link && title) return { link, title };
+  }
+
+  if (requireHeadingLink) return null;
+
+  const anchor = block.match(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
+  if (!anchor) return null;
+  const link = resolveLink(anchor[1]);
+  const title = extractTitle(block) || decodeHtml(anchor[2]);
+  return link && title ? { link, title } : null;
+}
+
+/**
+ * @param {RegExpMatchArray | null | undefined} timeMatch
+ * @returns {Date | null}
+ */
+function extractTimeDate(timeMatch) {
+  if (!timeMatch) return null;
+  const datetime = timeMatch[1].match(/\bdatetime="([^"]*)"/i)?.[1];
+  return parseListingDate(datetime || "") || parseListingDate(decodeHtml(timeMatch[2]));
+}
+
+/**
  * Pola blok `<article>`: tautan judul dan `<time>` bersaudara di dalam satu `<article>`,
- * bukan tautan yang membungkus `<time>` (mis. siaran pers ir.amd.com). Judul diambil dari
- * teks tautan pertama (atau heading bila ada). Dipakai bila pola lain tidak menemukan apa pun.
+ * bukan tautan yang membungkus `<time>` (mis. siaran pers ir.amd.com dan kartu anthropic.com).
+ * Hanya membaca `<article>` terdalam agar wrapper `<article>` bersarang tidak menelan judul halaman.
  * @param {string} html
  * @param {string} baseUrl
  */
 function parseArticleBlocks(html, baseUrl) {
   const items = [];
-  for (const block of html.match(/<article\b[^>]*>[\s\S]*?<\/article>/gi) || []) {
-    const time = block.match(/<time\b([^>]*)>([\s\S]*?)<\/time>/i);
-    const anchor = block.match(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
-    if (!time || !anchor) continue;
+  for (const match of html.matchAll(/<article\b[^>]*>((?:(?!<article\b)[\s\S])*?)<\/article>/gi)) {
+    const block = match[1];
+    const publishedAt = extractTimeDate(block.match(/<time\b([^>]*)>([\s\S]*?)<\/time>/i));
+    if (!publishedAt) continue;
 
-    let link;
-    try {
-      link = new URL(decodeHtml(anchor[1]), baseUrl).toString();
-    } catch {
-      continue;
-    }
-    if (!isSecureUrl(link)) continue;
+    const extracted = extractArticleLinkAndTitle(block, baseUrl, false);
+    if (!extracted) continue;
 
-    const title = extractTitle(block) || decodeHtml(anchor[2]);
-    const datetime = time[1].match(/\bdatetime="([^"]*)"/i)?.[1];
-    const publishedAt =
-      parseListingDate(datetime || "") || parseListingDate(decodeHtml(time[2]));
-    if (!title) continue;
-
-    items.push({ title, link, publishedAt, summary: truncateAtWord(extractSummary(block), MAX_SUMMARY_LENGTH) });
+    items.push({
+      title: extracted.title,
+      link: extracted.link,
+      publishedAt,
+      summary: truncateAtWord(extractSummary(block), MAX_SUMMARY_LENGTH),
+    });
   }
+  return items;
+}
+
+/**
+ * Pola kartu/baris daftar modern tanpa membungkus `<time>` di dalam `<a>` dan kadang di luar `<article>`
+ * (mis. carousel dan baris daftar berita anthropic.com/news): pasangan `<a>`+`<h[2-6]>` dengan `<time>`
+ * di dekatnya sebelum/sesudah kartu.
+ * @param {string} html
+ * @param {string} baseUrl
+ */
+function parseHeadingTimeCards(html, baseUrl) {
+  const items = [];
+  const headingLinks = [];
+  const pattern =
+    /<a\b[^>]*\bhref="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*?<h[2-6][^>]*>(?:(?!<\/h[2-6]>)[\s\S])*?<\/h[2-6]>(?:(?!<\/a>)[\s\S])*?<\/a>|<h[2-6][^>]*>(?:(?!<\/h[2-6]>)[\s\S])*?<a\b[^>]*\bhref="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*?<\/a>(?:(?!<\/h[2-6]>)[\s\S])*?<\/h[2-6]>/gi;
+
+  for (const m of html.matchAll(pattern)) {
+    headingLinks.push({ index: m.index, end: m.index + m[0].length, html: m[0] });
+  }
+
+  for (let i = 0; i < headingLinks.length; i++) {
+    const cur = headingLinks[i];
+    const extracted = extractArticleLinkAndTitle(cur.html, baseUrl, true);
+    if (!extracted) continue;
+
+    const prevEnd = i > 0 ? headingLinks[i - 1].end : 0;
+    const nextStart = i + 1 < headingLinks.length ? headingLinks[i + 1].index : html.length;
+    const before = html.slice(Math.max(prevEnd, cur.index - 800), cur.index);
+    const after = html.slice(cur.end, Math.min(nextStart, cur.end + 1500));
+
+    // Prioritaskan <time> di bagian setelah judul (baris daftar), lalu sebelum judul (header kartu).
+    const afterTimes = [...after.matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/gi)];
+    const beforeTimes = [...before.matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/gi)];
+    const publishedAt = extractTimeDate(afterTimes[0] || beforeTimes[beforeTimes.length - 1]);
+    if (!publishedAt) continue;
+
+    const summary = truncateAtWord(
+      extractSummary(cur.html) || extractSummary(after),
+      MAX_SUMMARY_LENGTH,
+    );
+    items.push({ title: extracted.title, link: extracted.link, publishedAt, summary });
+  }
+
   return items;
 }
 
