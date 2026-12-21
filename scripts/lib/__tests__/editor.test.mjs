@@ -542,4 +542,90 @@ describe("kurator AI (curateCandidatesWithAI & selectEditorialEditionWithAI)", (
     expect(fallbackErr?.message).toMatch(/HTTP 500/);
     expect(picked.map((p) => p.source.company)).toEqual(["Google", "Anthropic"]);
   });
+
+  it("pada edisi todayFirst (Malam), kandidat hari ini selalu didahulukan di atas backlog kemarin", async () => {
+    const yesterday = new Date(ref.getTime() - 30 * 3600 * 1000);
+    const items = [
+      {
+        source: { company: "Nous Research" },
+        item: { link: "https://nous.example/v1-0-8", title: "Hermes Agent v1.0.8", summary: "Rilis hari ini", publishedAt: new Date(ref.getTime() - 3600 * 1000) },
+        priority: { priorityScore: 10, categories: ["Standar Umum"] },
+      },
+      {
+        source: { company: "AWS" },
+        item: { link: "https://aws.example/bedrock", title: "AWS Bedrock Backlog", summary: "Backlog kemarin", publishedAt: yesterday },
+        priority: { priorityScore: 50, categories: ["Rilis Model"] },
+      },
+      {
+        source: { company: "Google" },
+        item: { link: "https://google.example/gemini", title: "Google Gemini Backlog", summary: "Backlog kemarin", publishedAt: yesterday },
+        priority: { priorityScore: 50, categories: ["Rilis Model"] },
+      },
+    ];
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify({ selected: [{ index: 0, reason: "Pilih teratas di bucket" }] }) } }],
+      }),
+    });
+
+    const picked = await selectEditorialEditionWithAI({
+      allFeedItems: items,
+      limit: 2,
+      referenceDate: ref,
+      edition: EDITIONS.malam,
+      apiKey: "sk-test",
+    });
+
+    expect(picked.map((p) => p.item.title)).toEqual(["Hermes Agent v1.0.8", "AWS Bedrock Backlog"]);
+  });
+
+  it("pada edisi todayFirst, mengisi sisa slot dari kemarin tetap menghormati batas maks 2 per perusahaan", async () => {
+    const yesterday = new Date(ref.getTime() - 30 * 3600 * 1000);
+    const today = new Date(ref.getTime() - 2 * 3600 * 1000);
+    const items = [
+      {
+        source: { company: "Google" },
+        item: { link: "https://google.example/today-1", title: "Google Rilis Hari Ini Satu", summary: "Ringkasan", publishedAt: today },
+        priority: { priorityScore: 45, categories: ["Fitur & Skills"] },
+      },
+      {
+        source: { company: "Google" },
+        item: { link: "https://google.example/today-2", title: "Google Rilis Hari Ini Dua", summary: "Ringkasan", publishedAt: today },
+        priority: { priorityScore: 45, categories: ["Fitur & Skills"] },
+      },
+      {
+        source: { company: "Google" },
+        item: { link: "https://google.example/prev-google", title: "Google Kemarin Harus Dilewati", summary: "Ringkasan", publishedAt: yesterday },
+        priority: { priorityScore: 50, categories: ["Rilis Model"] },
+      },
+      {
+        source: { company: "Anthropic" },
+        item: { link: "https://anthropic.example/prev-anth", title: "Anthropic Kemarin Masuk Sisa Slot", summary: "Ringkasan", publishedAt: yesterday },
+        priority: { priorityScore: 40, categories: ["Produk Baru"] },
+      },
+    ];
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify({ selected: [{ index: 0, reason: "Urutan pertama" }, { index: 1, reason: "Urutan kedua" }] }) } }],
+      }),
+    });
+
+    const picked = await selectEditorialEditionWithAI({
+      allFeedItems: items,
+      limit: 3,
+      referenceDate: ref,
+      edition: EDITIONS.malam,
+      apiKey: "sk-test",
+    });
+
+    expect(picked.map((p) => p.item.title)).toEqual([
+      "Google Rilis Hari Ini Satu",
+      "Google Rilis Hari Ini Dua",
+      "Anthropic Kemarin Masuk Sisa Slot",
+    ]);
+  });
 });

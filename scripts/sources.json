@@ -97,6 +97,16 @@
       "aiFocused": true
     },
     {
+      "id": "google-gemini-models",
+      "company": "Google",
+      "type": "rss",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/rss/",
+      "home": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/",
+      "enabled": true,
+      "aiFocused": true,
+      "notes": "Feed resmi kategori Gemini Models di blog.google (termasuk rilis seperti Gemini Helium yang tidak masuk sub-kategori /technology/ai/rss/)."
+    },
+    {
       "id": "google-research",
       "company": "Google",
       "type": "rss",
@@ -111,9 +121,9 @@
       "type": "html",
       "url": "https://x.ai/news",
       "home": "https://x.ai/news",
-      "enabled": true,
+      "enabled": false,
       "aiFocused": true,
-      "notes": "Sumber resmi xAI (blog x.ai/news), dibaca langsung lewat parser HTML. Cloudflare menolak UA browser biasa tetapi meloloskan UA bot pipeline. Terbaru per 11 Okt 2026: Team Bots (28 Sep)."
+      "notes": "Dinonaktifkan sementara (21 Des 2026): x.ai/news dan feed-nya mengembalikan HTTP 403 Forbidden (Cloudflare). Cadangan tetap memakai xai-mirror."
     },
     {
       "id": "xai-mirror",
@@ -260,7 +270,7 @@
       "home": "https://docs.z.ai/release-notes/new-released",
       "enabled": true,
       "aiFocused": true,
-      "notes": "Belum ada daftar blog publik (z.ai/blog 404). Rilis model dibaca dari halaman catatan rilis docs.z.ai (Markdown berisi blok <Update label=tanggal description=model>) lewat fetchUpdates di scripts/lib/updates.mjs. Tautan sumber = halaman dokumentasi model. Rilis terbaru per 19 Okt 2026: GLM-5.3-Flash (26 Agu), jadi baru tayang saat ada rilis model baru."
+      "notes": "Belum ada daftar blog publik (z.ai/blog 404). Rilis model dibaca dari halaman catatan rilis docs.z.ai (Markdown berisi blok <Update> atau tanggal tebal **YYYY-MM-DD**) lewat fetchUpdates di scripts/lib/updates.mjs. Tautan sumber = halaman dokumentasi model."
     },
     {
       "id": "aws-machine-learning",

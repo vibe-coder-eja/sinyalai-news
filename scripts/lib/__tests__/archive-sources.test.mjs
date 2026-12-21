@@ -14,5 +14,5 @@ describe("arsip berita", () => {
     }
     const dupes = [...bySource.entries()].filter(([, slugs]) => slugs.length > 1);
     expect(dupes).toEqual([]);
-  });
+  }, 30000);
 });

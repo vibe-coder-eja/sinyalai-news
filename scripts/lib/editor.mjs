@@ -323,14 +323,29 @@ export async function curateCandidatesWithAI({
   limit = 3,
   edition,
   existingEntries = [],
+  initialCompanyCounts,
   apiKey,
   model = DEFAULT_MODEL,
   reasoningEffort = "low",
   timeoutMs = 45000,
   onFallback = () => {},
 }) {
+  const fillFromOrder = (alreadyChosen = [], seen = new Set(), companyCounts = new Map(initialCompanyCounts || [])) => {
+    for (let i = 0; i < candidates.length && alreadyChosen.length < limit; i++) {
+      if (seen.has(i)) continue;
+      const cand = candidates[i];
+      const company = cand.source?.company || cand.item?.company || "unknown";
+      const used = companyCounts.get(company) || 0;
+      if (used >= MAX_PER_COMPANY) continue;
+      seen.add(i);
+      companyCounts.set(company, used + 1);
+      alreadyChosen.push(cand);
+    }
+    return alreadyChosen;
+  };
+
   if (!apiKey || candidates.length <= 1) {
-    return candidates.slice(0, limit);
+    return fillFromOrder();
   }
 
   const recentTitles = existingEntries
@@ -372,7 +387,7 @@ export async function curateCandidatesWithAI({
     const picks = Array.isArray(parsed?.selected) ? parsed.selected : [];
     const chosen = [];
     const seen = new Set();
-    const companyCounts = new Map();
+    const companyCounts = new Map(initialCompanyCounts || []);
 
     const tryPick = (idx, reason) => {
       if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length || seen.has(idx)) return false;
@@ -394,19 +409,17 @@ export async function curateCandidatesWithAI({
     }
 
     // Lengkapi bila AI mengembalikan lebih sedikit dari kuota.
-    for (let i = 0; i < candidates.length && chosen.length < limit; i++) {
-      tryPick(i, "");
-    }
-
-    return chosen;
+    return fillFromOrder(chosen, seen, companyCounts);
   } catch (err) {
     onFallback(err);
-    return candidates.slice(0, limit);
+    return fillFromOrder();
   }
 }
 
 /**
  * Menjalankan seleksi aturan cepat lalu kurasi AI pada pool kandidat teratas.
+ * Jika edisi mengutamakan hari ini (`todayFirst !== false`), kandidat hari ini
+ * selalu dikurasi dan diprioritaskan lebih dulu sebelum mengisi sisa slot dari hari sebelumnya.
  * @param {object} params
  * @param {number} [params.candidatePoolLimit]
  * @param {string} [params.apiKey]
@@ -434,14 +447,62 @@ export async function selectEditorialEditionWithAI(params) {
     return pool.slice(0, limit);
   }
 
-  return curateCandidatesWithAI({
-    candidates: pool,
-    limit,
-    edition: editorialParams.edition,
-    existingEntries: editorialParams.existingEntries,
-    apiKey,
-    model,
-    reasoningEffort,
-    onFallback: onCuratorFallback,
-  });
+  const curateBucket = (candidates, bucketLimit, extra = {}) =>
+    curateCandidatesWithAI({
+      candidates,
+      limit: bucketLimit,
+      edition: editorialParams.edition,
+      existingEntries: extra.existingEntries ?? editorialParams.existingEntries,
+      initialCompanyCounts: extra.initialCompanyCounts,
+      apiKey,
+      model,
+      reasoningEffort,
+      onFallback: onCuratorFallback,
+    });
+
+  // Pada edisi todayFirst (mis. Malam), rilis hari ini tidak boleh tergeser backlog kemarin.
+  if (editorialParams.edition?.todayFirst !== false) {
+    const referenceDate = editorialParams.referenceDate || new Date();
+    const todayPool = [];
+    const prevPool = [];
+    for (const cand of pool) {
+      if (isToday(cand.item?.publishedAt, referenceDate)) {
+        todayPool.push(cand);
+      } else {
+        prevPool.push(cand);
+      }
+    }
+
+    if (todayPool.length > 0) {
+      const chosenToday = await curateBucket(todayPool, limit);
+      const slotsLeft = limit - chosenToday.length;
+      if (slotsLeft <= 0 || prevPool.length === 0) {
+        return chosenToday.slice(0, limit);
+      }
+
+      const companyCounts = new Map();
+      for (const cand of chosenToday) {
+        const company = cand.source?.company || cand.item?.company || "unknown";
+        companyCounts.set(company, (companyCounts.get(company) || 0) + 1);
+      }
+      const combinedEntries = [
+        ...(editorialParams.existingEntries || []),
+        ...chosenToday.map((c) => ({
+          title: c.item?.title,
+          sourceTitle: c.item?.title,
+          company: c.source?.company,
+          publishedAt: c.item?.publishedAt,
+          draft: false,
+          archived: false,
+        })),
+      ];
+      const chosenPrev = await curateBucket(prevPool, slotsLeft, {
+        existingEntries: combinedEntries,
+        initialCompanyCounts: companyCounts,
+      });
+      return [...chosenToday, ...chosenPrev];
+    }
+  }
+
+  return curateBucket(pool, limit);
 }

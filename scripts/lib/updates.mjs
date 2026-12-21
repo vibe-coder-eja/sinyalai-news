@@ -25,7 +25,36 @@ function toPlainText(body) {
     .trim();
 }
 
+function buildUpdateItem({ label, model, body, pageBase }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(label) || !model) return null;
+
+  const publishedAt = new Date(`${label}T00:00:00Z`);
+  if (Number.isNaN(publishedAt.valueOf())) return null;
+
+  // Tautan dokumentasi model (relatif atau absolut) paling berguna sebagai sumber; bila tak ada,
+  // pakai halaman catatan rilis dengan jangkar tanggal+model agar tiap rilis punya URL sendiri.
+  const docHref = body.match(/\[[^\]]*\]\(([^)\s]+)\)/)?.[1];
+  let link = `${pageBase}#${label}-${model.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  if (docHref) {
+    try {
+      link = new URL(docHref, pageBase).toString();
+    } catch {
+      /* pakai jangkar halaman catatan rilis */
+    }
+  }
+  if (!isSecureUrl(link)) return null;
+
+  return {
+    title: `Z.ai ${model}`,
+    link,
+    publishedAt,
+    summary: truncateAtWord(toPlainText(body), MAX_SUMMARY_LENGTH),
+  };
+}
+
 /**
+ * Mendukung blok Mintlify `<Update label="YYYY-MM-DD" description="Model">` maupun
+ * format Markdown terbaru (`**YYYY-MM-DD**` diikuti nama model pada baris berikutnya).
  * @param {string} markdown
  * @param {string} pageUrl URL halaman catatan rilis (dipakai bila rilis tidak punya tautan dokumentasi)
  * @returns {{ title: string, link: string, publishedAt: Date, summary: string }[]}
@@ -36,33 +65,28 @@ export function parseUpdates(markdown, pageUrl) {
 
   for (const match of markdown.matchAll(/<Update\b([^>]*)>([\s\S]*?)<\/Update>/gi)) {
     const attrs = match[1];
-    const body = match[2];
-    const label = attrs.match(/\blabel="([^"]*)"/i)?.[1]?.trim() || "";
-    const model = attrs.match(/\bdescription="([^"]*)"/i)?.[1]?.trim() || "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(label) || !model) continue;
-
-    const publishedAt = new Date(`${label}T00:00:00Z`);
-    if (Number.isNaN(publishedAt.valueOf())) continue;
-
-    // Tautan dokumentasi model (relatif atau absolut) paling berguna sebagai sumber; bila tak ada,
-    // pakai halaman catatan rilis dengan jangkar tanggal+model agar tiap rilis punya URL sendiri.
-    const docHref = body.match(/\[[^\]]*\]\(([^)\s]+)\)/)?.[1];
-    let link = `${pageBase}#${label}-${model.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-    if (docHref) {
-      try {
-        link = new URL(docHref, pageBase).toString();
-      } catch {
-        /* pakai jangkar halaman catatan rilis */
-      }
-    }
-    if (!isSecureUrl(link)) continue;
-
-    items.push({
-      title: `Z.ai ${model}`,
-      link,
-      publishedAt,
-      summary: truncateAtWord(toPlainText(body), MAX_SUMMARY_LENGTH),
+    const item = buildUpdateItem({
+      label: attrs.match(/\blabel="([^"]*)"/i)?.[1]?.trim() || "",
+      model: attrs.match(/\bdescription="([^"]*)"/i)?.[1]?.trim() || "",
+      body: match[2],
+      pageBase,
     });
+    if (item) items.push(item);
+  }
+
+  if (items.length === 0) {
+    // Format Mintlify Markdown terbaru: `**2026-08-26**` -> baris nama model -> isi butir.
+    const normalized = String(markdown || "").replace(/\r\n/g, "\n");
+    const boldDateRe = /(?:^|\n)\*\*(\d{4}-\d{2}-\d{2})\*\*[ \t]*\n+([^\n*#>][^\n]*)\n([\s\S]*?)(?=\n\*\*\d{4}-\d{2}-\d{2}\*\*|\n#{1,6}\s|$)/g;
+    for (const match of normalized.matchAll(boldDateRe)) {
+      const item = buildUpdateItem({
+        label: match[1].trim(),
+        model: match[2].trim(),
+        body: match[3],
+        pageBase,
+      });
+      if (item) items.push(item);
+    }
   }
 
   return items;
