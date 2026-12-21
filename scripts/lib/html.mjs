@@ -170,6 +170,14 @@ export function parseListing(html, baseUrl) {
   if (byLink.size === 0) {
     for (const item of parseStandaloneLinkCards(html, baseUrl)) byLink.set(item.link, item);
   }
+  if (byLink.size === 0) {
+    for (const item of parseNextRscPosts(html, baseUrl)) {
+      const existing = byLink.get(item.link);
+      if (!existing || (!existing.summary && item.summary)) {
+        byLink.set(item.link, item);
+      }
+    }
+  }
 
   return [...byLink.values()];
 }
@@ -391,6 +399,142 @@ function parseStandaloneLinkCards(html, baseUrl) {
 
     seen.add(link);
     items.push({ title, link, publishedAt, summary: "" });
+  }
+
+  return items;
+}
+
+/**
+ * Ekstrak string payload dari chunk `self.__next_f.push([1,"..."])` secara linear
+ * agar aman terhadap string besar tanpa risiko regex backtracking.
+ * @param {string} html
+ * @returns {string[]}
+ */
+function extractNextFlightChunks(html) {
+  const chunks = [];
+  const prefix = "self.__next_f.push([1,";
+  let pos = 0;
+
+  while ((pos = html.indexOf(prefix, pos)) !== -1) {
+    let strStart = pos + prefix.length;
+    while (strStart < html.length && /\s/.test(html[strStart])) strStart++;
+    if (html[strStart] !== '"') {
+      pos = strStart;
+      continue;
+    }
+
+    let i = strStart + 1;
+    let escaped = false;
+    while (i < html.length) {
+      const ch = html[i];
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        try {
+          const parsed = JSON.parse(html.slice(strStart, i + 1));
+          if (typeof parsed === "string") chunks.push(parsed);
+        } catch {
+          /* abaikan chunk flight yang tidak valid */
+        }
+        break;
+      }
+      i++;
+    }
+    pos = i + 1;
+  }
+
+  return chunks;
+}
+
+/**
+ * Pola halaman Next.js App Router (RSC) yang menyimpan daftar artikel beserta tanggal
+ * (`creation_time`) di payload `self.__next_f.push(...)` alih-alih di DOM kartu (mis. dev.meta.ai/resources/blog).
+ * @param {string} html
+ * @param {string} baseUrl
+ */
+function parseNextRscPosts(html, baseUrl) {
+  const chunks = extractNextFlightChunks(html);
+  if (chunks.length === 0) return [];
+
+  const payload = chunks.join("");
+  const marker = '"collection":"blog"';
+  const items = [];
+  let idx = 0;
+
+  while ((idx = payload.indexOf(marker, idx)) !== -1) {
+    let start = idx;
+    while (start >= 0 && payload[start] !== "{") start--;
+    if (start < 0) {
+      idx += marker.length;
+      continue;
+    }
+
+    let depth = 0;
+    let inStr = false;
+    let escaped = false;
+    let end = -1;
+
+    for (let i = start; i < payload.length; i++) {
+      const ch = payload[i];
+      if (inStr) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inStr = false;
+      } else {
+        if (ch === '"') inStr = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            end = i + 1;
+            break;
+          }
+        }
+      }
+    }
+
+    if (end === -1) {
+      idx += marker.length;
+      continue;
+    }
+
+    idx = end;
+    let obj;
+    try {
+      obj = JSON.parse(payload.slice(start, end));
+    } catch {
+      continue;
+    }
+
+    if (
+      typeof obj.title !== "string" ||
+      typeof obj.portal_href !== "string" ||
+      !Number.isFinite(obj.creation_time)
+    ) {
+      continue;
+    }
+
+    let link;
+    try {
+      link = new URL(obj.portal_href, baseUrl).toString();
+    } catch {
+      continue;
+    }
+    if (!isSecureUrl(link)) continue;
+
+    const ms = obj.creation_time > 1e12 ? obj.creation_time : obj.creation_time * 1000;
+    const publishedAt = new Date(ms);
+    if (Number.isNaN(publishedAt.valueOf())) continue;
+
+    const title = obj.title.replace(/\s+/g, " ").trim();
+    if (!title) continue;
+
+    const rawDesc = typeof obj.description === "string" ? obj.description : "";
+    const summary = truncateAtWord(rawDesc.replace(/\s+/g, " ").trim(), MAX_SUMMARY_LENGTH);
+
+    items.push({ title, link, publishedAt, summary });
   }
 
   return items;

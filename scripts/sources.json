@@ -184,6 +184,16 @@
       "notes": "Blog engineering resmi Meta: infrastruktur AI, open source, AI glasses. Tidak aiFocused; harus lolos filter relevansi AI."
     },
     {
+      "id": "meta-dev-blog",
+      "company": "Meta",
+      "type": "html",
+      "url": "https://dev.meta.ai/resources/blog",
+      "home": "https://dev.meta.ai/resources/blog",
+      "enabled": true,
+      "aiFocused": true,
+      "notes": "Blog developer resmi Meta AI (Muse, Meta Model API, Muse Code), di-parse dari payload RSC Next.js di HTML halaman daftar oleh scripts/lib/html.mjs."
+    },
+    {
       "id": "openclaw-blog",
       "company": "OpenClaw",
       "type": "rss",

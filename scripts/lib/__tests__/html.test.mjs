@@ -210,3 +210,82 @@ describe("parseListing: struktur kartu modern Anthropic (/news, /engineering, /r
     expect(items[0].summary).toBe("Agents now outnumber employees at Anthropic.");
   });
 });
+
+describe("parseListing: payload RSC Next.js (dev.meta.ai/resources/blog)", () => {
+  const DEV_META = "https://dev.meta.ai/resources/blog";
+
+  it("mengekstrak artikel dari chunk self.__next_f.push dengan tanggal unix", () => {
+    const flight = JSON.stringify([
+      "postHub",
+      {
+        posts: [
+          "$26:0:props:posts:0",
+          {
+            cms_id: "payload-route:177",
+            collection: "blog",
+            slug: "introducing-muse-realtime-voice",
+            title: "Muse Realtime Voice: Give a voice to your agent",
+            description: "A frontier voice for the agents you already run.",
+            creation_time: 1797465600,
+            portal_href: "/resources/blog/introducing-muse-realtime-voice",
+          },
+          {
+            cms_id: "payload-route:18",
+            collection: "blog",
+            slug: "build-with-muse-image-2-and-muse-video-2",
+            title: "Start creating with Muse Image 2 and Muse Video 2",
+            description: "",
+            creation_time: 1797292800,
+            portal_href: "/resources/blog/build-with-muse-image-2-and-muse-video-2",
+          },
+        ],
+      },
+    ]);
+    const html = `
+      <html><body>
+        <a href="/resources/blog/introducing-muse-realtime-voice"><span>Read more</span></a>
+        <script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>
+      </body></html>`;
+
+    const items = parseListing(html, DEV_META);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({
+      title: "Muse Realtime Voice: Give a voice to your agent",
+      link: "https://dev.meta.ai/resources/blog/introducing-muse-realtime-voice",
+      summary: "A frontier voice for the agents you already run.",
+    });
+    expect(items[0].publishedAt?.toISOString()).toBe("2026-12-17T00:00:00.000Z");
+    expect(items[1].link).toBe("https://dev.meta.ai/resources/blog/build-with-muse-image-2-and-muse-video-2");
+    expect(items[1].publishedAt?.toISOString()).toBe("2026-12-15T00:00:00.000Z");
+  });
+
+  it("menggabungkan duplikat dengan mempertahankan ringkasan dan menolak URL non-HTTPS", () => {
+    const flight = JSON.stringify([
+      {
+        collection: "blog",
+        title: "Post A",
+        description: "",
+        creation_time: 1797465600,
+        portal_href: "/resources/blog/post-a",
+      },
+      {
+        collection: "blog",
+        title: "Post A",
+        description: "Ringkasan lengkap Post A.",
+        creation_time: 1797465600,
+        portal_href: "/resources/blog/post-a",
+      },
+      {
+        collection: "blog",
+        title: "Post Insecure",
+        description: "Harus ditolak.",
+        creation_time: 1797465600,
+        portal_href: "http://example.com/post-insecure",
+      },
+    ]);
+    const html = `<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`;
+    const items = parseListing(html, DEV_META);
+    expect(items).toHaveLength(1);
+    expect(items[0].summary).toBe("Ringkasan lengkap Post A.");
+  });
+});
