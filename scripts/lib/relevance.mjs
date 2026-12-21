@@ -32,6 +32,7 @@ const AI_PATTERNS = [
   /\bDeepMind\b/i,
   /\bCopilot\b/i,
   /\bLlama\b/i,
+  /\bMuse\b/,
   /\bGrok\b/i,
   /\bNemotron\b/i,
   /\bmultimodal\b/i,
@@ -130,7 +131,7 @@ const MAX_EXTRA_BONUS = 10;
 const CATEGORY_PATTERNS = {
   "Rilis Model": [
     /\b(?:new|frontier|foundation|reasoning|open(?:-weight)?|multimodal|language|embedding|speech|vision|video|image) models?\b/i,
-    /\b(?:gpt-?\d[\w.-]*|claude|gemini|gemma|grok|llama|deepseek|qwen|mistral|nemotron|sora|o1|o3|o4)\b/i,
+    /\b(?:gpt-?\d[\w.-]*|claude|gemini|gemma|grok|llama|muse (?:spark|glimmer|wonder|image|video)|deepseek|qwen|mistral|nemotron|sora|o1|o3|o4)\b/i,
     /\b(?:weights|checkpoints?)\b/i,
   ],
   "Fitur & Skills": [

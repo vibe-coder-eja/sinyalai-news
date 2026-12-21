@@ -10,6 +10,7 @@ describe("hasAiSignal", () => {
     "Gemini 3 arrives in Workspace",
     "What's new in GPT-5 for developers",
     "NVIDIA Nemotron 3.5 Super VL Powers Specialized Agents with Multimodal Reasoning",
+    "Tell Your Story With New Muse Image and Video Features",
   ])("detects AI content: %s", (title) => {
     expect(hasAiSignal({ title })).toBe(true);
   });
@@ -19,6 +20,7 @@ describe("hasAiSignal", () => {
     "Microsoft announces quarterly dividend",
     "Our commitment to Taiwan and the region", // contains 'ai' inside a word
     "She said the new campus opens in spring",
+    "The painter found a new muse in Paris",
   ])("ignores non-AI content: %s", (title) => {
     expect(hasAiSignal({ title })).toBe(false);
   });
@@ -140,6 +142,8 @@ describe("getEditorialPriority tuning", () => {
   it("recognizes model families and qualified 'new model' phrases", async () => {
     const { getEditorialPriority } = await import("../relevance.mjs");
     expect(getEditorialPriority({ title: "Google releases Gemma 4 12B", summary: "" }).categories).toContain("Rilis Model");
+    expect(getEditorialPriority({ title: "Meta releases Muse Glimmer 1.5", summary: "" }).categories).toContain("Rilis Model");
+    expect(getEditorialPriority({ title: "Muse for Small Business launches in Australia", summary: "" }).categories).not.toContain("Rilis Model");
     expect(getEditorialPriority({ title: "Meta unveils a new multimodal model", summary: "" }).categories).toContain("Rilis Model");
   });
 
