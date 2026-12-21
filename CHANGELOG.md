@@ -8,6 +8,33 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ---
 
+## [0.14.0] — 2026-12-21
+
+Rilis halaman Syarat & Ketentuan beserta kebijakan cache/cookie, Cookie Consent Banner *opt-in* (Google Consent Mode v2), self-host font lokal, optimasi payload & performa paint, perbaikan SEO/GA4 View Transitions, serta pembaruan sumber dan kurator AI.
+
+### 🍪 Halaman Syarat & Ketentuan dan Cookie Consent Banner *Opt-In*
+- **Halaman `/syarat-dan-ketentuan`** (`src/pages/syarat-dan-ketentuan.astro`): memuat ruang lingkup pengelola situs, ketentuan penggunaan, penyangkalan (*disclaimer*) redaksi AI (RSAIN) & tautan eksternal, tabel rincian cache browser/`localStorage`/cookie GA4, kartu status preferensi aktif beserta tombol reset, dan kontak redaksi.
+- **Cookie Banner *opt-in*** (`src/components/CookieBanner.astro`): tampil di pojok kanan bawah saat kunjungan pertama (`transition:persist`), menyediakan pilihan **Terima Semua** dan **Hanya Esensial** (`sinyalai_cookie_consent_v1`), serta tombol **Pengaturan Cookie** di `src/components/Footer.astro`.
+- **Google Consent Mode v2**: menginisialisasi `gtag("consent", "default", ...)` dengan `analytics_storage: "denied"` sebelum `gtag.js` dimuat di `src/layouts/BaseLayout.astro`, lalu memperbarui izin secara dinamis saat pengguna memilih. Logika dan unit test ada di `src/lib/consent.ts` dan `src/__tests__/consent.test.ts`.
+
+### ⚡ Self-Host Font, Optimasi Performa, GA4 & SEO
+- **Self-host font lokal**: memasang `@fontsource-variable/dm-sans` dan `@fontsource/ibm-plex-mono` serta menghapus stylesheet render-blocking `fonts.googleapis.com` / `fonts.gstatic.com` dari `src/layouts/BaseLayout.astro` dan memperbarui `--font-sans` di `src/styles/global.css`.
+- **Optimasi ikon & paint**: menambahkan varian `96×96 px` (`public/logo/sinyal-ai-news-logo-icon-96.webp`, ~4,6 KB) di `scripts/convert-logos.mjs` untuk `src/components/Header.astro` dan `src/components/Footer.astro` (menghemat ~190 KB per halaman), mengganti `background-attachment: fixed` dengan pseudo-element `body::before`, serta menghilangkan `opacity: 0` awal dan `will-change` permanen pada `.reveal` & `src/components/NewsCard.astro`.
+- **GA4 untuk View Transitions**: memperbarui `gtag("config", gaId, { send_page_view: false })` dengan listener `astro:page-load` di `src/layouts/BaseLayout.astro` agar perpindahan halaman via `<ClientRouter />` tercatat akurat tanpa *double-counting*.
+- **SEO & UI**: menambahkan prop `noindex` pada `src/layouts/BaseLayout.astro` untuk `src/pages/404.astro` (`noindex, nofollow`, tanpa `canonical`), menambahkan JSON-LD `WebSite` + `NewsMediaOrganization` (`SearchAction`) di `src/pages/index.astro`, serta menambahkan `-webkit-appearance: none` pada dropdown filter di `src/pages/berita/[...page].astro`.
+
+### 🔌 Pembaruan Sumber & Kata Kunci `Muse`
+- **Anthropic `claude-blog` & Google `google-models-research`**: menambahkan feed RSS resmi `https://claude.com/blog/rss.xml` dan memperluas feed Google menjadi `https://blog.google/innovation-and-ai/models-and-research/rss/` di `scripts/sources.json`.
+- **Parser Markdown Z.ai & status `xai`**: memperbarui `parseUpdates` di `scripts/lib/updates.mjs` (plus tes di `scripts/lib/__tests__/updates.test.mjs`) agar mendukung format tanggal tebal Mintlify (`**YYYY-MM-DD**`) selain blok `<Update>`; menonaktifkan sementara `xai` (`enabled: false`) akibat blokir Cloudflare `403`.
+- **Kata kunci `Muse`**: menambahkan `/\bMuse\b/` ke `AI_PATTERNS` dan `/\bmuse (?:spark|glimmer|wonder|image|video)\b/i` ke `Rilis Model` di `scripts/lib/relevance.mjs` (plus tes di `scripts/lib/__tests__/relevance.test.mjs`).
+- **Terbitan rilis besar**: menerbitkan artikel Gemini Helium (`2026-12-20`), Meta Muse Video 2 & Image 2 (`2026-12-16`), dan Meta Muse Glimmer 1.5 (`2026-12-18`).
+
+### 🤖 Perbaikan Kurator AI & Stabilitas Tes
+- **Prioritas "Hari Ini" (`todayFirst`)**: memperbaiki `selectEditorialEditionWithAI` dan `curateCandidatesWithAI` di `scripts/lib/editor.mjs` (plus 2 unit test di `scripts/lib/__tests__/editor.test.mjs`) agar pada edisi `todayFirst` (Edisi Malam) kandidat hari ini selalu dikurasi lebih dulu di atas backlog kemarin dengan tetap menjaga batas maksimal 2 berita per perusahaan.
+- **Timeout tes arsip**: menaikkan batas waktu `scripts/lib/__tests__/archive-sources.test.mjs` menjadi `30000 ms`.
+
+---
+
 ## [0.13.0] — 2026-12-21
 
 Rilis migrasi penulis AI ke OpenAI GPT-6 Luna, kurator dan pemeriksa fakta AI, fitur terbit manual dari URL bebas, perbaikan parser Anthropic beserta dua sumber baru, perluasan penjaga cron cadangan, dan integrasi Google Analytics 4.
