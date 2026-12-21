@@ -27,6 +27,10 @@ const year = new Date().getFullYear();
       <a href={withBase("/berita")}>Berita</a>
       <a href={withBase("/tentang")}>Tentang</a>
       <a href={withBase("/pedoman-media-siber")}>Pedoman Pemberitaan Media Siber</a>
+      <a href={withBase("/syarat-dan-ketentuan")}>Syarat &amp; Ketentuan</a>
+      <button type="button" class="footer-cookie-btn" data-cookie-settings>
+        Pengaturan Cookie
+      </button>
     </nav>
     <div class="footer-meta muted">
       <p>&copy; {year} Sinyal AI News</p>
@@ -107,13 +111,26 @@ const year = new Date().getFullYear();
     gap: 0.45rem;
   }
 
-  .footer-nav a {
+  .footer-nav a,
+  .footer-cookie-btn {
     color: var(--text-muted);
     font-weight: 550;
     text-decoration: none;
   }
 
-  .footer-nav a:hover {
+  .footer-cookie-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: color 160ms var(--ease-out);
+  }
+
+  .footer-nav a:hover,
+  .footer-cookie-btn:hover {
     color: var(--accent);
     text-decoration: none;
   }

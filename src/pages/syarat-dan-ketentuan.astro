@@ -1,0 +1,246 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { withBase } from "../lib/url";
+---
+
+<BaseLayout
+  title="Syarat, Ketentuan & Kebijakan Cookie"
+  description="Syarat dan ketentuan penggunaan situs, penyangkalan redaksi AI, serta kebijakan cache dan cookie di Sinyal AI News (sinyalai.xyz)."
+>
+  <section class="container legal-page reveal reveal-1">
+    <p class="eyebrow">Ketentuan &amp; Privasi</p>
+    <h1 class="page-title">Syarat, Ketentuan &amp; Kebijakan Cookie</h1>
+    <p class="page-lead">
+      Ketentuan penggunaan situs, penyangkalan redaksi, serta penjelasan penggunaan cache dan cookie di Sinyal AI News
+      (sinyalai.xyz). Terakhir diperbarui: 21 Desember 2026.
+    </p>
+
+    <div class="prose legal-prose">
+      <h2 id="pengelola">1. Ruang Lingkup &amp; Pengelola Situs</h2>
+      <p>
+        Situs <strong>Sinyal AI News</strong> (<code>https://sinyalai.xyz</code>) dikelola oleh{" "}
+        <strong>Sinyal AI News</strong>, bagian dari <strong>Cakrawala Prima Berdikari</strong>, yang berlokasi di
+        Kavling Ihsani, Jalan Batara, Ciluar, Bogor Utara, Kota Bogor. Dengan mengakses dan membaca situs ini, Anda
+        dianggap telah membaca, memahami, dan menyetujui ketentuan di halaman ini.
+      </p>
+
+      <h2 id="ketentuan-penggunaan">2. Ketentuan Penggunaan Situs</h2>
+      <ul>
+        <li>
+          <strong>Tujuan Informasi:</strong> Seluruh konten di Sinyal AI News disediakan untuk tujuan informasi dan
+          edukasi mengenai perkembangan kecerdasan buatan (AI).
+        </li>
+        <li>
+          <strong>Penggunaan yang Diperbolehkan:</strong> Anda bebas membaca, membagikan tautan artikel, serta
+          mengutip sebagian ringkasan dengan mencantumkan atribusi ke <strong>Sinyal AI News</strong> beserta tautan
+          sumber aslinya.
+        </li>
+        <li>
+          <strong>Larangan Penyalahgunaan:</strong> Anda dilarang melakukan <em>scraping</em> otomatis berlebih yang
+          membebani infrastruktur situs, memodifikasi atau menyalahgunakan identitas <strong>Sinyal AI News</strong>{" "}
+          untuk disinformasi, atau memanfaatkan situs untuk aktivitas yang melanggar hukum yang berlaku di Indonesia.
+        </li>
+        <li>
+          <strong>Hak Kekayaan Intelektual:</strong> Merek, logo, tata letak antarmuka, dan teks ringkasan berbahasa
+          Indonesia di situs ini adalah milik Sinyal AI News / Cakrawala Prima Berdikari, sedangkan merek dagang produk
+          AI serta dokumen sumber asli tetap menjadi milik masing-masing perusahaan penerbitnya.
+        </li>
+      </ul>
+
+      <h2 id="penyangkalan">3. Penyangkalan (<em>Disclaimer</em>) Konten Redaksi &amp; Tautan Eksternal</h2>
+      <ul>
+        <li>
+          <strong>Redaksi Berbasis AI:</strong> Sebagian besar artikel disusun dari rilis resmi perusahaan/organisasi
+          AI oleh <strong>Redaktur Sinyal AI News (RSAIN)</strong> melalui alur kurasi, penulisan, validasi format, dan
+          pemeriksaan fakta otomatis berdasarkan sumber resmi.
+        </li>
+        <li>
+          <strong>Rujukan ke Sumber Asli:</strong> Meski kami berupaya menjaga akurasi dan netralitas sesuai{" "}
+          <a href={withBase("/pedoman-media-siber")}>Pedoman Pemberitaan Media Siber</a>, pembaca disarankan selalu
+          memeriksa tautan <strong>Sumber resmi</strong> yang tercantum di setiap akhir artikel sebelum mengambil
+          keputusan teknis, bisnis, atau hukum.
+        </li>
+        <li>
+          <strong>Tautan Eksternal:</strong> Situs ini memuat tautan ke situs pihak ketiga (sumber rilis resmi dan
+          tombol berbagi media sosial). Kami tidak mengendalikan isi, ketersediaan, maupun kebijakan privasi situs
+          eksternal tersebut.
+        </li>
+      </ul>
+
+      <h2 id="cache-dan-cookies">4. Kebijakan Cache, Penyimpanan Lokal, dan Cookie</h2>
+      <p>
+        Sinyal AI News adalah portal berita statis tanpa fitur pendaftaran akun, kolom komentar, maupun iklan
+        terprogram. Kami menjaga penyimpanan data di perangkat Anda seminimal mungkin:
+      </p>
+
+      <div class="table-wrap" role="region" aria-label="Rincian penggunaan cache, penyimpanan lokal, dan cookie">
+        <table class="legal-table">
+          <thead>
+            <tr>
+              <th>Jenis / Nama</th>
+              <th>Kategori</th>
+              <th>Fungsi</th>
+              <th>Masa Simpan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cache Browser &amp; CDN (HTTP Cache)</strong></td>
+              <td>Esensial (Teknis)</td>
+              <td>
+                Menyimpan sementara halaman statis, CSS, font lokal (<code>DM Sans</code>, <code>IBM Plex Mono</code>),
+                ikon, dan indeks pencarian <code>/berita/search-index.json</code> agar situs cepat dimuat
+              </td>
+              <td>Sesuai pengaturan cache browser &amp; header server</td>
+            </tr>
+            <tr>
+              <td><code>sinyalai_cookie_consent_v1</code> (<code>localStorage</code>)</td>
+              <td>Esensial (Preferensi)</td>
+              <td>
+                Menyimpan pilihan persetujuan cookie Anda (<strong>Terima Semua</strong> atau{" "}
+                <strong>Hanya Esensial</strong>) agar notifikasi tidak muncul berulang kali
+              </td>
+              <td>Hingga Anda menghapus data situs atau mengubah pengaturan</td>
+            </tr>
+            <tr>
+              <td><code>_ga</code>, <code>_ga_*</code> (Google Analytics 4 <code>G-2CNLTVJCL6</code>)</td>
+              <td>Analitik (Opsional)</td>
+              <td>
+                Menghitung jumlah kunjungan halaman dan pola navigasi agregat secara anonim;{" "}
+                <strong>hanya aktif bila Anda memilih &ldquo;Terima Semua&rdquo;</strong>
+              </td>
+              <td>Hingga 2 tahun (dikelola Google Analytics)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="preferensi-cookie">5. Mengelola atau Menarik Persetujuan Cookie</h2>
+      <p>Anda dapat mengubah atau menarik persetujuan cookie kapan saja melalui:</p>
+      <ul>
+        <li>
+          Tombol <strong>Atur Ulang Preferensi Cookie</strong> di bawah ini atau tautan{" "}
+          <strong>Pengaturan Cookie</strong> di footer situs.
+        </li>
+        <li>
+          Pengaturan privasi browser Anda (Chrome, Firefox, Safari, Edge) untuk memblokir atau menghapus cookie dan{" "}
+          <em>site data</em> (<code>localStorage</code>). Penonaktifan cookie analitik tidak membatasi akses Anda untuk
+          membaca berita, mencari artikel, atau menggunakan feed RSS.
+        </li>
+      </ul>
+
+      <div class="consent-card" id="status-preferensi">
+        <div class="consent-card-info">
+          <p class="consent-card-label">Status Preferensi Saat Ini</p>
+          <p class="consent-card-value" data-cookie-status>Memuat status preferensi…</p>
+        </div>
+        <button type="button" class="btn btn-ghost consent-card-btn" data-cookie-settings>
+          Atur Ulang Preferensi Cookie
+        </button>
+      </div>
+
+      <h2 id="kontak">6. Perubahan Ketentuan &amp; Kontak</h2>
+      <p>
+        Kami dapat memperbarui syarat, ketentuan, dan kebijakan ini sewaktu-waktu menyesuaikan perkembangan fitur situs
+        atau regulasi yang berlaku (termasuk Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi).
+        Tanggal pembaruan terbaru selalu dicantumkan di bagian atas halaman.
+      </p>
+      <p>
+        Untuk pertanyaan, koreksi berita, atau permintaan terkait privasi dan ketentuan penggunaan, hubungi:
+      </p>
+      <ul class="contact-list">
+        <li>
+          <strong>Email Redaksi:</strong>{" "}
+          <a href="mailto:redaksi@sinyalai.xyz">redaksi@sinyalai.xyz</a>
+        </li>
+        <li>
+          <strong>Kantor:</strong> Kavling Ihsani, Jalan Batara, Ciluar, Bogor Utara, Kota Bogor
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .table-wrap {
+    margin: 1.25rem 0 1.75rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: rgba(16, 21, 28, 0.72);
+  }
+
+  .legal-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.92rem;
+    min-width: 580px;
+  }
+
+  .legal-table th,
+  .legal-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text-muted);
+  }
+
+  .legal-table th {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(18, 24, 32, 0.9);
+  }
+
+  .legal-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .legal-table td strong {
+    color: var(--text);
+  }
+
+  .consent-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 1.15rem 1.35rem;
+    border: 1px solid rgba(61, 255, 154, 0.28);
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(61, 255, 154, 0.08), rgba(16, 21, 28, 0.88));
+  }
+
+  .consent-card-label {
+    margin: 0 0 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .consent-card-value {
+    margin: 0;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .consent-card-btn {
+    flex-shrink: 0;
+  }
+
+  .contact-list {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .contact-list li {
+    padding-left: 0;
+  }
+</style>

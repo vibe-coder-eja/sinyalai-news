@@ -1,0 +1,220 @@
+---
+import { withBase } from "../lib/url";
+---
+
+<aside
+  class="cookie-banner"
+  role="region"
+  aria-label="Preferensi Cookie dan Privasi"
+  aria-live="polite"
+  data-cookie-banner
+  transition:persist="cookie-banner"
+  hidden
+>
+  <div class="cookie-banner-inner">
+    <div class="cookie-banner-copy">
+      <p class="cookie-banner-title">Preferensi Cookie &amp; Privasi</p>
+      <p class="cookie-banner-text">
+        Sinyal AI News memakai cache browser untuk performa dan cookie analitik (Google Analytics 4) guna memahami
+        pembacaan situs. Kami tidak menampilkan iklan maupun menjual data Anda. Baca{" "}
+        <a href={withBase("/syarat-dan-ketentuan#cache-dan-cookies")} data-cookie-policy-link>
+          Syarat, Ketentuan &amp; Kebijakan Cookie
+        </a>.
+      </p>
+    </div>
+    <div class="cookie-banner-actions">
+      <button type="button" class="btn btn-primary cookie-btn" data-cookie-accept>
+        Terima Semua
+      </button>
+      <button type="button" class="btn btn-ghost cookie-btn" data-cookie-essential>
+        Hanya Esensial
+      </button>
+    </div>
+  </div>
+</aside>
+
+<script>
+  import {
+    buildConsentUpdate,
+    readStoredConsent,
+    writeStoredConsent,
+    type ConsentChoice,
+  } from "../lib/consent";
+
+  declare global {
+    interface Window {
+      gtag?: (...args: unknown[]) => void;
+      __sinyalCookieBound?: boolean;
+    }
+  }
+
+  function updateStatusLabels() {
+    const stored = readStoredConsent();
+    const labelText =
+      stored?.status === "accepted"
+        ? "Semua Cookie Aktif (Termasuk Analitik Google Analytics 4)"
+        : stored?.status === "essential"
+          ? "Hanya Esensial (Cookie Analitik Dinonaktifkan)"
+          : "Belum Dipilih (Analitik Dinonaktifkan hingga Anda Memilih)";
+
+    document.querySelectorAll<HTMLElement>("[data-cookie-status]").forEach((el) => {
+      el.textContent = labelText;
+    });
+  }
+
+  function syncBannerVisibility() {
+    const banner = document.querySelector<HTMLElement>("[data-cookie-banner]");
+    if (!banner) return;
+    const stored = readStoredConsent();
+    banner.hidden = stored !== null;
+    updateStatusLabels();
+  }
+
+  function applyChoice(choice: ConsentChoice) {
+    writeStoredConsent(choice);
+    if (typeof window.gtag === "function") {
+      window.gtag("consent", "update", buildConsentUpdate(choice));
+      if (choice === "accepted") {
+        window.gtag("event", "page_view", {
+          page_location: window.location.href,
+          page_path: window.location.pathname + window.location.search,
+          page_title: document.title,
+        });
+      }
+    }
+    const banner = document.querySelector<HTMLElement>("[data-cookie-banner]");
+    if (banner) banner.hidden = true;
+    updateStatusLabels();
+  }
+
+  function initCookieBanner() {
+    syncBannerVisibility();
+
+    if (!window.__sinyalCookieBound) {
+      window.__sinyalCookieBound = true;
+
+      document.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (!target) return;
+
+        if (target.closest("[data-cookie-accept]")) {
+          applyChoice("accepted");
+          return;
+        }
+        if (target.closest("[data-cookie-essential]")) {
+          applyChoice("essential");
+          return;
+        }
+        if (target.closest("[data-cookie-settings]")) {
+          const banner = document.querySelector<HTMLElement>("[data-cookie-banner]");
+          if (banner) {
+            banner.hidden = false;
+            banner.querySelector<HTMLButtonElement>("[data-cookie-accept]")?.focus();
+          }
+        }
+      });
+    }
+  }
+
+  initCookieBanner();
+  document.addEventListener("astro:page-load", initCookieBanner);
+</script>
+
+<style>
+  .cookie-banner {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 90;
+    width: min(calc(100vw - 2.5rem), 460px);
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: rgba(16, 21, 28, 0.96);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(61, 255, 154, 0.08);
+    animation: cookieSlideUp 220ms var(--ease-out);
+  }
+
+  .cookie-banner[hidden] {
+    display: none;
+  }
+
+  @keyframes cookieSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .cookie-banner-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+
+  .cookie-banner-title {
+    margin: 0 0 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .cookie-banner-text {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .cookie-banner-text a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .cookie-banner-text a:hover {
+    color: var(--accent-bright);
+  }
+
+  .cookie-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .cookie-btn {
+    flex: 1 1 auto;
+    padding: 0.62rem 1rem;
+    font-size: 0.88rem;
+    min-height: 44px;
+  }
+
+  @media (max-width: 640px) {
+    .cookie-banner {
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+      width: auto;
+      padding: 1rem 1.05rem;
+    }
+
+    .cookie-banner-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cookie-banner {
+      animation: none;
+    }
+  }
+</style>

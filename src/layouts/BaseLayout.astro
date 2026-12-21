@@ -1,6 +1,7 @@
 ---
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import CookieBanner from "../components/CookieBanner.astro";
 import { ClientRouter } from "astro:transitions";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/dm-sans/wght-italic.css";
@@ -9,6 +10,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "../styles/global.css";
 import { withBase } from "../lib/url";
+import { CONSENT_STORAGE_KEY } from "../lib/consent";
 
 interface Props {
   title?: string;
@@ -47,13 +49,28 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
 
     {enableAnalytics && (
       <>
-        <!-- Google Analytics 4 (gtag.js) -->
-        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-        <script is:inline define:vars={{ gaId }}>
+        <!-- Google Analytics 4 (gtag.js) + Consent Mode v2 (Opt-in) -->
+        <script is:inline define:vars={{ gaId, consentKey: CONSENT_STORAGE_KEY }}>
           window.dataLayer = window.dataLayer || [];
           window.gtag = function gtag() {
             window.dataLayer.push(arguments);
           };
+
+          var consentGranted = false;
+          try {
+            var rawConsent = window.localStorage.getItem(consentKey);
+            if (rawConsent) {
+              var parsedConsent = JSON.parse(rawConsent);
+              consentGranted = Boolean(parsedConsent && parsedConsent.status === "accepted");
+            }
+          } catch {}
+
+          window.gtag("consent", "default", {
+            analytics_storage: consentGranted ? "granted" : "denied",
+            ad_storage: "denied",
+            ad_user_data: "denied",
+            ad_personalization: "denied",
+          });
           window.gtag("js", new Date());
           window.gtag("config", gaId, { send_page_view: false });
 
@@ -68,6 +85,7 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
             });
           }
         </script>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
       </>
     )}
 
@@ -150,5 +168,6 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
       <slot />
     </main>
     <Footer />
+    <CookieBanner />
   </body>
 </html>
