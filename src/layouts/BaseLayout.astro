@@ -2,6 +2,11 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { ClientRouter } from "astro:transitions";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/dm-sans/wght-italic.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "../styles/global.css";
 import { withBase } from "../lib/url";
 
@@ -11,6 +16,7 @@ interface Props {
   ogImage?: string;
   articleDate?: string;
   articleCompany?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -19,6 +25,7 @@ const {
   ogImage = "/og-default.png",
   articleDate,
   articleCompany,
+  noindex = false,
 } = Astro.props;
 
 const isHome = !title || title === "Sinyal AI" || title === "Sinyal AI News";
@@ -48,7 +55,18 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
             window.dataLayer.push(arguments);
           };
           window.gtag("js", new Date());
-          window.gtag("config", gaId);
+          window.gtag("config", gaId, { send_page_view: false });
+
+          if (!window.__sinyalGaBound) {
+            window.__sinyalGaBound = true;
+            document.addEventListener("astro:page-load", () => {
+              window.gtag("event", "page_view", {
+                page_location: window.location.href,
+                page_path: window.location.pathname + window.location.search,
+                page_title: document.title,
+              });
+            });
+          }
         </script>
       </>
     )}
@@ -72,7 +90,14 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
     />
     <meta name="author" content="Redaktur Sinyal AI News (RSAIN)" />
     <meta name="publisher" content="Sinyal AI News" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta
+      name="robots"
+      content={
+        noindex
+          ? "noindex, nofollow"
+          : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      }
+    />
     <meta name="theme-color" content="#07090c" />
     <meta name="color-scheme" content="dark" />
 
@@ -107,7 +132,7 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
     {articleCompany && <meta property="article:section" content={articleCompany} />}
 
     <!-- Canonical URL -->
-    <link rel="canonical" href={canonicalURL} />
+    {!noindex && <link rel="canonical" href={canonicalURL} />}
 
     <!-- RSS Feed & Discovery -->
     <link
@@ -115,12 +140,6 @@ const enableAnalytics = import.meta.env.PROD && Boolean(gaId);
       type="application/rss+xml"
       title="Sinyal AI News RSS Feed — Berita Terkini Dunia AI"
       href={withBase("/rss.xml")}
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
     />
     <ClientRouter />
   </head>

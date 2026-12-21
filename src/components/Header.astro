@@ -21,7 +21,7 @@ function isActive(href: string): boolean {
     <a class="brand" href={homeHref} aria-label="Sinyal AI News — Berita Terkini Dunia AI (Akal Imitasi)">
       <span class="brand-mark">
         <img
-          src={withBase("/logo/sinyal-ai-news-logo-icon.webp")}
+          src={withBase("/logo/sinyal-ai-news-logo-icon-96.webp")}
           alt="Logo Sinyal AI News"
           width="36"
           height="36"
@@ -78,7 +78,6 @@ function isActive(href: string): boolean {
     color: inherit;
     min-width: 0;
     transition: transform 160ms var(--ease-out);
-    will-change: transform;
   }
 
   .brand:hover {
@@ -111,7 +110,6 @@ function isActive(href: string): boolean {
     overflow: hidden;
     position: relative;
     transition: box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out), border-color 200ms var(--ease-out);
-    will-change: transform, box-shadow;
   }
 
   .brand-logo-img {
@@ -165,7 +163,6 @@ function isActive(href: string): boolean {
       color 160ms var(--ease-out),
       background 160ms var(--ease-out),
       transform 160ms var(--ease-out);
-    will-change: transform;
   }
 
   @media (hover: hover) and (pointer: fine) {

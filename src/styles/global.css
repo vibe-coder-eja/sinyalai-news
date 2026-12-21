@@ -17,7 +17,7 @@
   --radius-sm: 10px;
   --max-width: 1080px;
   --read-width: 44rem;
-  --font-sans: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
   --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
   --header-h: 4.25rem;
@@ -92,6 +92,7 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -102,11 +103,18 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.65;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(ellipse 90% 55% at 50% -25%, rgba(61, 255, 154, 0.1), transparent 55%),
     radial-gradient(ellipse 40% 30% at 100% 0%, rgba(56, 189, 248, 0.05), transparent 50%),
     linear-gradient(180deg, #07090c 0%, #0b1016 55%, #07090c 100%);
-  background-attachment: fixed;
 }
 
 ::selection {
@@ -192,18 +200,15 @@ p {
 /* Stagger & Section Reveal Animations (Emil Kowalski Framework) */
 @keyframes sectionEnter {
   from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.99);
+    transform: translateY(8px);
   }
   to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .reveal {
-  animation: sectionEnter 320ms var(--ease-out) backwards;
-  will-change: transform, opacity;
+  animation: sectionEnter 280ms var(--ease-out) backwards;
 }
 
 .reveal-1 { animation-delay: 40ms; }
@@ -278,7 +283,6 @@ p {
     color 180ms var(--ease-out),
     transform 160ms var(--ease-out),
     box-shadow 180ms var(--ease-out);
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {

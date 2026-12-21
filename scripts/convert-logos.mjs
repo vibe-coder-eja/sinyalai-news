@@ -76,6 +76,12 @@ async function convert() {
   const iconSolidBuffer = fs.readFileSync(path.join(srcLogoDir, "sinyal-ai-news-logo-icon-card.png"));
   const horizontalBuffer = fs.readFileSync(path.join(srcLogoDir, "sinyal-ai-news-logo-horizontal-dark.png"));
 
+  // public/logo/sinyal-ai-news-logo-icon-96.webp (96x96 untuk header 36px & footer 26px di layar Retina)
+  await sharp(iconBuffer)
+    .resize(96, 96, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .webp({ quality: 90 })
+    .toFile(path.join(publicLogoDir, "sinyal-ai-news-logo-icon-96.webp"));
+
   // public/logo.webp (512x512)
   await sharp(iconBuffer)
     .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })

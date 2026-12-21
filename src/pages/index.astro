@@ -6,12 +6,47 @@ import { withBase } from "../lib/url";
 
 const articles = await getPublishedNews();
 const latest = articles.slice(0, 3);
+const siteUrl = Astro.site || new URL("https://sinyalai.xyz");
+const homeUrl = new URL(withBase("/"), siteUrl).toString();
+const searchTarget = `${new URL(withBase("/berita"), siteUrl).toString()}?q={search_term_string}`;
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "NewsMediaOrganization",
+      "@id": `${homeUrl}#organization`,
+      "name": "Sinyal AI News",
+      "url": homeUrl,
+      "logo": {
+        "@type": "ImageObject",
+        "url": new URL(withBase("/logo.png"), siteUrl).toString(),
+        "width": 512,
+        "height": 512,
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${homeUrl}#website`,
+      "name": "Sinyal AI News",
+      "url": homeUrl,
+      "inLanguage": "id-ID",
+      "publisher": { "@id": `${homeUrl}#organization` },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": searchTarget,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
+};
 ---
 
 <BaseLayout
   title="Sinyal AI News"
   description="Berita AI berbahasa Indonesia dari sumber resminya. Rilis model, produk, dan kerja sama industri AI dunia, ditulis ringkas dan netral dengan tautan ke sumber asli. Terbit pagi dan malam."
 >
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(websiteJsonLd)} />
   <section class="container hero reveal reveal-1">
     <p class="eyebrow">Berita AI berbahasa Indonesia</p>
     <h1 class="page-title">Kabar terbaru dunia AI, langsung dari sumber resminya</h1>

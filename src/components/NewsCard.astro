@@ -33,12 +33,10 @@ const delayMs = Math.min(index * 45, 360);
 <style>
   @keyframes cardEnter {
     from {
-      opacity: 0;
-      transform: translateY(14px) scale(0.985);
+      transform: translateY(10px);
     }
     to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
     }
   }
 
@@ -52,10 +50,8 @@ const delayMs = Math.min(index * 45, 360);
     border-radius: var(--radius);
     min-height: 100%;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-    opacity: 0;
-    animation: cardEnter 320ms var(--ease-out) forwards;
+    animation: cardEnter 280ms var(--ease-out) backwards;
     animation-delay: var(--card-delay, 0ms);
-    will-change: transform, opacity;
     transition:
       transform 200ms var(--ease-out),
       border-color 200ms var(--ease-out),
@@ -141,7 +137,6 @@ const delayMs = Math.min(index * 45, 360);
   .arrow {
     display: inline-block;
     transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
-    will-change: transform;
   }
 
   @media (hover: hover) and (pointer: fine) {
