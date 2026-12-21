@@ -8,6 +8,32 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ---
 
+## [0.13.0] — 2026-12-21
+
+Rilis migrasi penulis AI ke OpenAI GPT-6 Luna, kurator dan pemeriksa fakta AI, fitur terbit manual dari URL bebas, perbaikan parser Anthropic beserta dua sumber baru, perluasan penjaga cron cadangan, dan integrasi Google Analytics 4.
+
+### 🤖 Migrasi Penulis AI, Kurator AI, dan Pemeriksa Fakta AI
+- **Migrasi ke OpenAI (`gpt-6-luna`)**: mengganti OpenRouter (`minimax/minimax-m3`) ke OpenAI Chat Completions API (`gpt-6-luna`, `reasoning_effort: high`, timeout `120000 ms`) menggunakan `OPENAI_API_KEY` dan `OPENAI_MODEL` pada `scripts/lib/ai-writer.mjs`, `scripts/generate-news.mjs`, `.env.example`, `auto-news.yml`, `reset-konten.yml`, `README.md`, dan `scripts/README.md`.
+- **Kurator AI di seleksi edisi**: `curateCandidatesWithAI` dan `selectEditorialEditionWithAI` di `scripts/lib/editor.mjs` memilih kandidat terbaik dengan bantuan AI sebelum penulisan, dengan fallback ke seleksi aturan deterministik.
+- **Pemeriksa fakta AI di validasi**: `factCheckArticleWithAI` di `scripts/lib/validate.mjs` memeriksa kesesuaian klaim dan angka draf artikel terhadap teks sumber resmi sebelum disimpan (`scripts/lib/ai-writer.mjs`).
+- **Helper OpenAI bersama**: menambahkan `scripts/lib/openai.mjs` (`requestOpenAIJson`, `parseJsonObject`).
+
+### 🔗 Fitur Terbit Manual dari URL Bebas (`publish:url`)
+- **Pipeline & CLI baru**: menambahkan `scripts/publish-url.mjs`, `scripts/lib/url-article.mjs`, `scripts/lib/env.mjs`, skrip `npm run publish:url`, serta workflow `.github/workflows/publish-url.yml` untuk menerbitkan 1 artikel langsung dari URL bebas (termasuk di luar `scripts/sources.json`), lengkap dengan deteksi otomatis perusahaan/tanggal dan input cadangan `contextText`.
+- **Ekstraksi HTML `<main>` dan README mentah**: `htmlToContextText` di `scripts/lib/source-context.mjs` kini jatuh ke `<main>` atau seluruh dokumen bila tag `<article>` terlalu pendek; `resolveRawReadmeUrl` di `scripts/lib/url-article.mjs` otomatis membaca `README.md` mentah untuk tautan repositori GitHub dan Hugging Face.
+
+### 🔌 Perbaikan Parser Anthropic dan Tambahan Sumber
+- **Parser HTML Anthropic & 2 sumber baru**: memperbarui ekstraksi halaman HTML Anthropic di `scripts/lib/html.mjs` dan menambahkan `anthropic-engineering` (`anthropic.com/engineering`) serta `anthropic-research` (`anthropic.com/research`) di `scripts/sources.json`. Total sumber menjadi 33 (30 aktif otomatis).
+
+### ⏰ Penjaga Cron Cadangan Workflow
+- **Jendela dedupe 20 jam & resolve edisi `auto`**: memperluas penjaga cron cadangan di `.github/workflows/auto-news.yml` (dan `docs/jadwal-tayang.md`) dari 10 jam menjadi 20 jam untuk mengantisipasi keterlambatan jadwal GitHub Actions, serta menentukan edisi `auto` berdasarkan jam WIB langsung di langkah workflow.
+
+### 📊 Analitik & Kerapian Repo
+- **Google Analytics 4**: memasang skrip `gtag.js` (`G-2CNLTVJCL6`, konfigurabel via `PUBLIC_GA_ID`) di `src/layouts/BaseLayout.astro` untuk build produksi (`import.meta.env.PROD`).
+- **Arsip & `.gitignore`**: mengabaikan folder `.claude` di `.gitignore` dan mengarsipkan materi pendaftaran *Innovation in AIction* ke `docs/innovation-in-aiction/` serta `docs/handoff-claude-code-innovation-in-aiction.md`.
+
+---
+
 ## [0.12.0] — 2026-12-03
 
 Rilis pencarian berita, halaman kepatuhan media siber, dua sumber baru, dan perbaikan pelaporan kuota. Mencakup PR #25 sampai #29 dan perubahan langsung ke `main`.
