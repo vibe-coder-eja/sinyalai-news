@@ -71,3 +71,9 @@ Klik *Test run* pada job. Run baru bernama "Automated News Pipeline (RSAIN)" aka
 ## Kuota tidak terpenuhi
 
 Bila rilis dalam batas usia edisi (2 hari) kurang dari kuota, pipeline mengulang seleksi dengan batas cadangan 7 hari. Jika kuota masih belum terpenuhi, langkah akhir workflow membuka issue "Kuota edisi belum terpenuhi: <edisi>, <tanggal>" (satu per edisi per hari) dan membuat run gagal bila 0 berita tayang, sehingga GitHub mengirim notifikasi. Jika tidak ada artikel baru, workflow langsung melaporkan kuota tanpa memicu deploy.
+
+## Pemantauan edisi
+
+Ringkasan tiap run Actions mencatat jumlah artikel siap terbit, rilis dalam batas usia, rilis cadangan, kandidat tertahan oleh validasi atau pemeriksaan fakta, serta feed yang gagal. Status deploy dan pengecekan URL artikel serta RSS dicatat secara terpisah. Run pemulihan dan simulasi diberi label di ringkasan.
+
+Pemantau eksternal dapat memeriksa [status edisi publik](https://sinyalai.xyz/status/edisi.json) pukul 11:05 dan 22:35 WIB. Respons JSON memuat daftar `editions` dengan `date` (tanggal WIB), `name` (`pagi` atau `malam`), dan `articles` (path publik tiap artikel) untuk 14 slot edisi terakhir. Edisi dianggap tersedia jika tanggal dan slot cocok serta daftar artikelnya berisi rute yang dapat dibuka. Satu artikel yang sudah tayang tetap dihitung sebagai edisi tersedia.

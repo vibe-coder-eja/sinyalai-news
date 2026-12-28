@@ -151,7 +151,7 @@ jobs:
             fi
           fi
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
-          echo "Mode edisi: $MODE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Mode edisi: $MODE"
 
       - name: Install dependencies
         if: steps.plan.outputs.mode != 'live'
@@ -228,10 +228,12 @@ jobs:
           path: ./dist
 
       - name: Deploy to GitHub Pages
+        id: deploy
         if: steps.build.outcome == 'success'
         uses: actions/deploy-pages@v5
 
       - name: Verify public article URLs and RSS
+        id: verify
         if: steps.build.outcome == 'success'
         env:
           COMMIT: ${{ steps.publish.outputs.commit || steps.edition.outputs.commit }}
@@ -283,3 +285,57 @@ jobs:
           if [ -n "$EXISTING" ]; then
             gh issue comment "$EXISTING" --body "Run ulang: $PUBLISHED dari $QUOTA berita tayang. $RUN_URL"
           fi
+
+
+      - name: Summarize edition and publication
+        if: ${{ always() }}
+        env:
+          EDITION: ${{ steps.edition.outputs.name }}
+          EDITION_DATE: ${{ steps.edition.outputs.date }}
+          MODE: ${{ steps.plan.outputs.mode }}
+          DRY_RUN: ${{ inputs.dryRun }}
+          GENERATION: ${{ steps.generate.outcome }}
+          PUBLISHED: ${{ steps.generate.outputs.published }}
+          QUOTA: ${{ steps.generate.outputs.quota }}
+          FRESH: ${{ steps.generate.outputs.fresh }}
+          ARCHIVE: ${{ steps.generate.outputs.archive }}
+          HELD: ${{ steps.generate.outputs.held }}
+          FEED_TOTAL: ${{ steps.generate.outputs.feed_total }}
+          FEED_FAILED: ${{ steps.generate.outputs.feed_failed }}
+          FAILED_FEEDS: ${{ steps.generate.outputs.failed_feeds }}
+          DEPLOY: ${{ steps.deploy.outcome }}
+          PUBLIC_CHECK: ${{ steps.verify.outcome }}
+        run: |
+          step_status() {
+            case "$1" in
+              success) printf 'Berhasil' ;;
+              failure) printf 'Gagal' ;;
+              cancelled) printf 'Dibatalkan' ;;
+              *) printf 'Dilewati' ;;
+            esac
+          }
+
+          case "$MODE" in
+            live) MODE_LABEL='Edisi sudah tayang'; PUBLIC_CHECK=success ;;
+            recover) MODE_LABEL='Pemulihan deploy' ;;
+            generate) MODE_LABEL='Penulisan edisi' ;;
+            *) MODE_LABEL='Perencanaan belum selesai' ;;
+          esac
+          if [ "$DRY_RUN" = "true" ]; then MODE_LABEL='Simulasi'; fi
+
+          {
+            printf '\n## Edisi %s · %s WIB\n\n' "${EDITION:-—}" "${EDITION_DATE:-—}"
+            printf '**Mode** %s\n\n' "$MODE_LABEL"
+            printf '| Pemeriksaan | Hasil |\n| --- | --- |\n'
+            printf '| Penulisan | %s |\n' "$(step_status "$GENERATION")"
+            printf '| Artikel siap / kuota | %s / %s |\n' "${PUBLISHED:-—}" "${QUOTA:-—}"
+            printf '| Rilis dalam batas usia | %s |\n' "${FRESH:-—}"
+            printf '| Rilis cadangan | %s |\n' "${ARCHIVE:-—}"
+            printf '| Kandidat tertahan oleh validasi atau pemeriksaan fakta | %s |\n' "${HELD:-—}"
+            printf '| Feed gagal / dicoba | %s / %s |\n' "${FEED_FAILED:-—}" "${FEED_TOTAL:-—}"
+            printf '| Deploy GitHub Pages | %s |\n' "$(step_status "$DEPLOY")"
+            printf '| URL artikel dan RSS publik | %s |\n' "$(step_status "$PUBLIC_CHECK")"
+            if [ -n "$FAILED_FEEDS" ]; then
+              printf '\n**Feed yang gagal** %s\n' "$FAILED_FEEDS"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

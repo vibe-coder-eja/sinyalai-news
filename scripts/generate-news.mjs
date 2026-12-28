@@ -23,6 +23,7 @@ import { formatDayMonth } from "./lib/text.mjs";
 import { selectEditorialEditionWithAI, isFreshEnough, isToday } from "./lib/editor.mjs";
 import { getEdition, getEditionDateWib, resolveEditionByTime, FALLBACK_MAX_AGE_DAYS } from "./lib/editions.mjs";
 import { generateArticleWithAI } from "./lib/ai-writer.mjs";
+import { ArticleValidationError, FactCheckUnavailableError } from "./lib/validate.mjs";
 import { loadLocalEnv } from "./lib/env.mjs";
 import { fetchSourceText } from "./lib/source-context.mjs";
 import { dateWindow, filterToWindow, withoutArchived } from "./lib/backfill.mjs";
@@ -59,13 +60,13 @@ const maxAgeDaysArg = args.find((a) => a.startsWith("--max-age-days="))?.split("
 const maxAgeDays = maxAgeDaysArg ? parseInt(maxAgeDaysArg, 10) : editionProfile.maxAgeDays;
 
 /**
- * Tulis hasil run ke $GITHUB_OUTPUT agar langkah workflow berikutnya bisa melaporkan kuota
- * yang tidak terpenuhi. Tanpa $GITHUB_OUTPUT (run lokal) tidak melakukan apa pun.
+ * Tulis hasil run ke $GITHUB_OUTPUT untuk laporan kuota dan ringkasan Actions.
  */
-function reportOutputs({ published, quota, label, tried }) {
+function reportOutputs(outputs) {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) return;
-  fs.appendFileSync(file, `published=${published}\nquota=${quota}\nlabel=${label}\ntried=${tried}\n`);
+  const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
+  fs.appendFileSync(file, lines.join(""));
 }
 
 async function main() {
@@ -113,6 +114,7 @@ async function main() {
     console.log(`   ⏭️ [${source.id}] dilewati: ${reason}`);
   }
   const allFeedItems = [];
+  const failedFeeds = [];
 
   for (const src of activeSources) {
     try {
@@ -144,6 +146,7 @@ async function main() {
           `)`,
       );
     } catch (err) {
+      failedFeeds.push(src.id);
       console.warn(`   ⚠️ Gagal menarik feed ${src.id}: ${err.message}`);
     }
   }
@@ -160,6 +163,8 @@ async function main() {
   if (!forDate && !maxAgeDaysArg && FALLBACK_MAX_AGE_DAYS > maxAgeDays) ageTiers.push(FALLBACK_MAX_AGE_DAYS);
 
   let totalPublished = 0;
+  let archivePublished = 0;
+  let held = 0;
   const tried = new Set();
 
   for (const [tierIdx, tierMaxAge] of ageTiers.entries()) {
@@ -253,6 +258,7 @@ async function main() {
         // Judul sudah memuat nama perusahaan (divalidasi), jadi slug cukup dari judul.
         const slug = slugify(aiArticle.title);
 
+        const fromReleaseArchive = tierIdx > 0 && !isFreshEnough(sourceDate, referenceDate, maxAgeDays);
         const result = await writePublishedArticle({
           outDir: CONTENT_DIR,
           dateFolder: toIsoDate(publishedDate),
@@ -266,7 +272,7 @@ async function main() {
           ...(!forDate && {
             sitePublishedAt: new Date(),
             edition: { date: editionDate, name: editionProfile.id },
-            fromReleaseArchive: tierIdx > 0 && !isFreshEnough(sourceDate, referenceDate, maxAgeDays),
+            fromReleaseArchive,
           }),
           body: aiArticle.body,
           sourceTitle: item.title,
@@ -295,7 +301,9 @@ async function main() {
           categories: priority.categories,
         });
         totalPublished++;
+        if (fromReleaseArchive) archivePublished++;
       } catch (err) {
+        if (err instanceof ArticleValidationError || err instanceof FactCheckUnavailableError) held++;
         console.error(`      ❌ Gagal memproses artikel "${item.title}": ${err.message}`);
       }
     }
@@ -305,7 +313,18 @@ async function main() {
     // Anotasi ::warning:: tampil di ringkasan run GitHub Actions.
     console.log(`::warning title=Kuota edisi belum terpenuhi::${editionLabel}: ${totalPublished} dari ${editionQuota} berita tayang.`);
   }
-  reportOutputs({ published: totalPublished, quota: editionQuota, label: editionLabel, tried: tried.size });
+  reportOutputs({
+    published: totalPublished,
+    quota: editionQuota,
+    label: editionLabel,
+    tried: tried.size,
+    fresh: totalPublished - archivePublished,
+    archive: archivePublished,
+    held,
+    feed_total: activeSources.length,
+    feed_failed: failedFeeds.length,
+    failed_feeds: failedFeeds.join(", ").replace(/[\r\n]/g, " "),
+  });
 
   console.log(`\n======================================================`);
   console.log(`🎉 Selesai! Total ${totalPublished} berita resmi berhasil diproduksi untuk ${editionLabel}.`);
