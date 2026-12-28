@@ -6,6 +6,7 @@
 import {
   assertValidArticle,
   ArticleValidationError,
+  FactCheckUnavailableError,
   factCheckArticleWithAI,
 } from "./validate.mjs";
 import { DEFAULT_MODEL, parseJsonObject, requestOpenAIJson } from "./openai.mjs";
@@ -195,51 +196,48 @@ export async function generateArticleWithAI({
 
   let lastError;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let rawContent;
     try {
-      const { rawContent } = await requestOpenAIJson({
+      ({ rawContent } = await requestOpenAIJson({
         apiKey,
         model,
         reasoningEffort,
         messages,
         timeoutMs,
         parseFallback: (raw) => parseAIJsonResponse(raw),
-      });
+      }));
 
-      try {
-        const article = assertValidArticle(parseAIJsonResponse(rawContent), { company, releaseDate });
-        if (factCheck) {
-          const check = await factCheckArticleWithAI({
-            article,
-            company,
-            releaseDate,
-            sourceTitle: title,
-            sourceSummary: summary,
-            sourceText,
-            apiKey,
-            model,
-            reasoningEffort: factCheckReasoningEffort,
-            onFallback: (err) => {
-              console.warn(`      ⚠️ Pemeriksa fakta AI dilewati (${err.message}).`);
-            },
-          });
-          if (!check.approved && check.problems.length > 0) {
-            throw new ArticleValidationError(
-              `Pemeriksa fakta menemukan masalah: ${check.problems.join("; ")}`,
-              check.problems,
-            );
-          }
+      const article = assertValidArticle(parseAIJsonResponse(rawContent), { company, releaseDate });
+      if (factCheck) {
+        const check = await factCheckArticleWithAI({
+          article,
+          company,
+          releaseDate,
+          sourceTitle: title,
+          sourceSummary: summary,
+          sourceText,
+          apiKey,
+          model,
+          reasoningEffort: factCheckReasoningEffort,
+        });
+        if (!check.approved) {
+          throw new ArticleValidationError(
+            `Pemeriksa fakta menemukan masalah: ${check.problems.join("; ")}`,
+            check.problems,
+          );
         }
-        return article;
-      } catch (err) {
-        // Beri tahu model apa yang salah agar percobaan berikutnya tidak mengulang kesalahan yang sama.
+      }
+      return article;
+    } catch (err) {
+      if (err instanceof FactCheckUnavailableError) throw err;
+      if (rawContent !== undefined) {
+        // Kirim kembali masalah pada draf agar penulis dapat memperbaikinya.
         const problems = err instanceof ArticleValidationError ? err.problems : [err.message];
         messages.push(
           { role: "assistant", content: rawContent },
           { role: "user", content: buildRetryFeedback(problems) },
         );
-        throw err;
       }
-    } catch (err) {
       lastError = err;
       if (attempt < MAX_ATTEMPTS) {
         console.warn(`      ⚠️ Upaya ${attempt}/${MAX_ATTEMPTS} gagal (${err.message}). Mengulang kembali...`);

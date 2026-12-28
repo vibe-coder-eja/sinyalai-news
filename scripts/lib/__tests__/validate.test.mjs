@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { findArticleProblems, assertValidArticle, factCheckArticleWithAI } from "../validate.mjs";
+import { findArticleProblems, assertValidArticle, factCheckArticleWithAI, FactCheckUnavailableError } from "../validate.mjs";
 
 const summary =
   "OpenAI memperkenalkan GPT-6.1 Sol, model untuk coding dan penggunaan komputer dengan tarif API lebih rendah.";
@@ -178,21 +178,36 @@ describe("factCheckArticleWithAI", () => {
     expect(res.problems[0]).toContain("Harga API");
   });
 
-  it("fallback meloloskan bila panggilan API gagal jaringan", async () => {
-    let fallbackErr = null;
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error("network down"));
+  const params = {
+    article: ok,
+    company: "OpenAI",
+    sourceTitle: "OpenAI introduces GPT-6.1 Sol",
+    apiKey: "sk-test",
+  };
 
-    const res = await factCheckArticleWithAI({
-      article: ok,
-      company: "OpenAI",
-      sourceTitle: "OpenAI introduces GPT-6.1 Sol",
-      apiKey: "sk-test",
-      onFallback: (err) => {
-        fallbackErr = err;
-      },
+  it("menolak jika tidak ada API key", async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+
+    await expect(factCheckArticleWithAI({ ...params, apiKey: undefined })).rejects.toThrow(FactCheckUnavailableError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {},
+    { approved: "true", problems: [] },
+    { approved: true },
+    { approved: true, problems: ["Harga keliru"] },
+    { approved: false, problems: [] },
+    { approved: false, problems: [null] },
+  ])("menolak keputusan yang tidak valid: %j", async (decision) => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(decision) } }] }),
     });
+    globalThis.fetch = fetchMock;
 
-    expect(fallbackErr?.message).toBe("network down");
-    expect(res).toEqual({ approved: true, problems: [], skipped: true });
+    await expect(factCheckArticleWithAI(params)).rejects.toThrow(FactCheckUnavailableError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

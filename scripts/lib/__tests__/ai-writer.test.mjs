@@ -266,4 +266,30 @@ describe("generateArticleWithAI validation and context", () => {
     const retryMessages = JSON.parse(fetchMock.mock.calls[2][1].body).messages;
     expect(retryMessages[3].content).toContain("Angka tidak sesuai dengan sumber asli.");
   });
+  it("rechecks the same draft after a timeout and requires explicit approval", async () => {
+    const draft = { title: "xAI Hadirkan Fitur Baru", summary: VALID_SUMMARY, body: VALID_BODY };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(reply(draft))
+      .mockRejectedValueOnce(new DOMException("Request aborted", "AbortError"))
+      .mockResolvedValueOnce(reply({ approved: true, problems: [] }));
+    globalThis.fetch = fetchMock;
+
+    await expect(generateArticleWithAI({ ...params, factCheck: true })).resolves.toEqual(draft);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[2][1].body);
+  });
+
+  it("withholds the article after two failed checks without asking the writer again", async () => {
+    const draft = { title: "xAI Hadirkan Fitur Baru", summary: VALID_SUMMARY, body: VALID_BODY };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(reply(draft))
+      .mockResolvedValueOnce({ ok: false, status: 503, text: async () => "unavailable" })
+      .mockRejectedValueOnce(new Error("network down"));
+    globalThis.fetch = fetchMock;
+
+    await expect(generateArticleWithAI({ ...params, factCheck: true })).rejects.toThrow(/Pemeriksaan fakta belum selesai/);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[2][1].body);
+  });
+
 });
