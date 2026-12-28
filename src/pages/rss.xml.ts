@@ -1,5 +1,5 @@
 import rss from '@astrojs/rss';
-import { getPublishedNews } from '../lib/news';
+import { getPublishedNews, getSitePublicationDate } from '../lib/news';
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async (context) => {
@@ -17,7 +17,7 @@ export const GET: APIRoute = async (context) => {
     site: siteUrl,
     items: news.map((item) => ({
       title: item.data.title,
-      pubDate: item.data.publishedAt,
+      pubDate: getSitePublicationDate(item),
       description: item.data.summary,
       link: `${itemPrefix}berita/${item.id}/`,
     })),

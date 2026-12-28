@@ -54,6 +54,15 @@ const WIB_OFFSET_HOURS = 7;
 export const PAGI_START_HOUR_WIB = 4;
 export const MALAM_START_HOUR_WIB = 19;
 
+/** Tanggal edisi di WIB, termasuk edisi malam yang berjalan selepas tengah malam. */
+export function getEditionDateWib(now, edition) {
+  const wib = new Date(now.getTime() + WIB_OFFSET_HOURS * 60 * 60 * 1000);
+  if (edition === "malam" && wib.getUTCHours() < PAGI_START_HOUR_WIB) {
+    wib.setUTCDate(wib.getUTCDate() - 1);
+  }
+  return wib.toISOString().slice(0, 10);
+}
+
 /**
  * Tebak edisi dari jam WIB saat run dimulai, untuk run tanpa nama edisi eksplisit.
  * Rentang dibuat longgar karena run terjadwal GitHub bisa molor berjam-jam:

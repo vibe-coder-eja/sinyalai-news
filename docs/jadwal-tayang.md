@@ -24,7 +24,9 @@ Sesudah deploy, workflow menunggu URL artikel dan RSS tersedia, dengan maksimal 
 | Batas usia rilis | 2 hari | 2 hari |
 | Urutan | Semua rilis 1–2 hari terakhir bersaing sejajar berdasarkan skor | Rilis hari ini didahulukan, sisanya diisi dari backlog 2 hari |
 
-Tanggal artikel tetap mengikuti tanggal rilis sumber. Edisi pagi 11 Oktober bisa berisi artikel bertanggal 10 atau 9 Oktober. `--max-age-days=N` pada skrip masih bisa menimpa batas ini.
+Tanggal rilis sumber tetap tercatat di `publishedAt`. Publikasi baru juga mencatat waktu penerbitan Sinyal AI di `sitePublishedAt` untuk urutan arsip berita dan RSS. Beranda menampilkan edisi terakhir berdasarkan tanggal WIB dan slot pagi atau malam. Artikel dari luar batas usia normal diberi label **Dari arsip rilis** saat dipilih dari rentang cadangan.
+
+Tanggal rilis artikel tetap mengikuti tanggal sumber. Edisi pagi 11 Oktober bisa berisi artikel bertanggal 10 atau 9 Oktober. `--max-age-days=N` pada skrip masih bisa menimpa batas ini.
 
 Bila run tidak diberi nama edisi (`edition: auto`), edisi ditebak dari jam WIB saat run dimulai: pagi 04:00–18:59, malam 19:00–03:59. Rentang dibuat longgar karena run terjadwal bisa molor.
 

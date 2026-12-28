@@ -25,6 +25,12 @@ const news = defineCollection({
     source: secureUrl,
     author: z.string().default("Redaktur Sinyal AI News (RSAIN)"),
     publishedAt: z.coerce.date(),
+    sitePublishedAt: z.coerce.date().optional(),
+    edition: z.object({
+      date: z.iso.date(),
+      name: z.enum(["pagi", "malam"]),
+    }).optional(),
+    fromReleaseArchive: z.boolean().default(false),
     updatedAt: z.coerce.date().optional(),
     draft: z.boolean().default(false),
     archived: z.boolean().default(false),

@@ -20,8 +20,8 @@ import { loadExistingArticles, normalizeUrl } from "./lib/dedupe.mjs";
 import { slugify } from "./lib/slug.mjs";
 import { writePublishedArticle, toIsoDate } from "./lib/markdown.mjs";
 import { formatDayMonth } from "./lib/text.mjs";
-import { selectEditorialEditionWithAI, isToday } from "./lib/editor.mjs";
-import { getEdition, resolveEditionByTime, FALLBACK_MAX_AGE_DAYS } from "./lib/editions.mjs";
+import { selectEditorialEditionWithAI, isFreshEnough, isToday } from "./lib/editor.mjs";
+import { getEdition, getEditionDateWib, resolveEditionByTime, FALLBACK_MAX_AGE_DAYS } from "./lib/editions.mjs";
 import { generateArticleWithAI } from "./lib/ai-writer.mjs";
 import { loadLocalEnv } from "./lib/env.mjs";
 import { fetchSourceText } from "./lib/source-context.mjs";
@@ -48,9 +48,12 @@ const forDate = args.find((a) => a.startsWith("--for-date="))?.split("=")[1];
 
 // Determine broadcast edition (Pagi: 10:35 WIB, Malam: 22:05 WIB). Nama edisi sebaiknya dikirim
 // eksplisit oleh pemicu; tanpa itu ditebak dari jam WIB karena run terjadwal GitHub bisa molor.
-const edition = args.find((a) => a.startsWith("--edition="))?.split("=")[1] || (forDate ? "pagi" : resolveEditionByTime());
+const runStartedAt = new Date();
+const edition = args.find((a) => a.startsWith("--edition="))?.split("=")[1] || (forDate ? "pagi" : resolveEditionByTime(runStartedAt));
 const editionProfile = getEdition(edition);
 const editionLabel = editionProfile.label;
+const editionDate = args.find((a) => a.startsWith("--edition-date="))?.split("=")[1]
+  || getEditionDateWib(runStartedAt, editionProfile.id);
 // Batas usia rilis: --max-age-days menimpa batas milik edisi.
 const maxAgeDaysArg = args.find((a) => a.startsWith("--max-age-days="))?.split("=")[1];
 const maxAgeDays = maxAgeDaysArg ? parseInt(maxAgeDaysArg, 10) : editionProfile.maxAgeDays;
@@ -147,6 +150,7 @@ async function main() {
 
   // 2. Chief Editor Selection (Prioritas, Hari Ini > Hari Sebelumnya, Anti-Duplikasi, Diversifikasi)
   const window = forDate ? dateWindow(forDate) : null;
+  const referenceDate = window ? window.end : new Date();
   const candidatePool = window ? filterToWindow(allFeedItems, window) : allFeedItems;
   if (window) console.log(`   🗓️ ${candidatePool.length} dari ${allFeedItems.length} sinyal berada di jendela ${forDate}.`);
 
@@ -170,7 +174,7 @@ async function main() {
       existingUrls,
       // Ambil kandidat cadangan: yang gagal validasi/konteks tipis digantikan kandidat berikutnya.
       limit: slotsLeft * 2,
-      referenceDate: window ? window.end : new Date(),
+      referenceDate,
       maxAgeDays: tierMaxAge,
       edition: editionProfile,
       existingEntries,
@@ -259,6 +263,11 @@ async function main() {
           source: item.link,
           author: "Redaktur Sinyal AI News (RSAIN)",
           publishedAt: publishedDate,
+          ...(!forDate && {
+            sitePublishedAt: new Date(),
+            edition: { date: editionDate, name: editionProfile.id },
+            fromReleaseArchive: tierIdx > 0 && !isFreshEnough(sourceDate, referenceDate, maxAgeDays),
+          }),
           body: aiArticle.body,
           sourceTitle: item.title,
           categories: priority.categories,

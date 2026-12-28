@@ -126,6 +126,7 @@ async function main() {
     source: prepared.sourceUrl,
     author: "Redaktur Sinyal AI News (RSAIN)",
     publishedAt: publishedDate,
+    sitePublishedAt: new Date(),
     body: aiArticle.body,
     sourceTitle: prepared.title,
     categories: priority.categories,

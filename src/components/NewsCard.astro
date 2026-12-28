@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { article, index = 0 } = Astro.props;
-const { title, summary, company, publishedAt } = article.data;
+const { title, summary, company, publishedAt, fromReleaseArchive } = article.data;
 const href = withBase(`/berita/${article.id}`);
 const delayMs = Math.min(index * 45, 360);
 ---
@@ -17,9 +17,10 @@ const delayMs = Math.min(index * 45, 360);
   <div class="card-top">
     <span class="tag">{company}</span>
     <time class="date" datetime={toIsoDate(publishedAt)}>
-      {formatDate(publishedAt)}
+      Rilis {formatDate(publishedAt)}
     </time>
   </div>
+  <span class="archive-label" hidden={!fromReleaseArchive}>Dari arsip rilis</span>
   <h3 class="card-title">
     <a href={href}>{title}</a>
   </h3>
@@ -89,7 +90,12 @@ const delayMs = Math.min(index * 45, 360);
     font-size: 0.76rem;
     color: var(--text-muted);
     font-family: var(--font-mono);
-    white-space: nowrap;
+    text-align: right;
+  }
+
+  .archive-label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
   }
 
   .card-title {

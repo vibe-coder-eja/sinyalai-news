@@ -1,11 +1,12 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import NewsCard from "../components/NewsCard.astro";
-import { getPublishedNews } from "../lib/news";
+import { formatDate, getLatestEdition, getPublishedNews } from "../lib/news";
 import { withBase } from "../lib/url";
 
 const articles = await getPublishedNews();
-const latest = articles.slice(0, 3);
+const latestEdition = getLatestEdition(articles);
+const latest = latestEdition?.articles ?? articles.slice(0, 3);
 const siteUrl = Astro.site || new URL("https://sinyalai.xyz");
 const homeUrl = new URL(withBase("/"), siteUrl).toString();
 const searchTarget = `${new URL(withBase("/berita"), siteUrl).toString()}?q={search_term_string}`;
@@ -65,9 +66,16 @@ const websiteJsonLd = {
 
   <section class="container latest reveal reveal-2">
     <div class="section-head">
-      <h2>Berita terbaru</h2>
+      <h2>{latestEdition ? "Edisi terbaru" : "Berita terbaru"}</h2>
       <a href={withBase("/berita")}>Semua berita →</a>
     </div>
+
+    {latestEdition && (
+      <p class="edition-date">
+        {latestEdition.name === "pagi" ? "Pagi" : "Malam"} ·
+        <time datetime={latestEdition.date}>{formatDate(new Date(latestEdition.date))}</time>
+      </p>
+    )}
 
     {
       latest.length === 0 ? (
@@ -114,6 +122,12 @@ const websiteJsonLd = {
 
   .latest {
     padding-top: 0.25rem;
+  }
+
+  .edition-date {
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
   }
 
   strong {

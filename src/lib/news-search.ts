@@ -14,6 +14,7 @@ export interface SearchEntry {
   date: string;
   /** Tanggal terformat bahasa Indonesia untuk ditampilkan. */
   dateLabel: string;
+  fromReleaseArchive?: boolean;
 }
 
 export interface CompanyOption {

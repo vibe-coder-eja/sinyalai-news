@@ -5,6 +5,9 @@ company: "AWS"
 source: "https://aws.amazon.com/blogs/machine-learning/how-sap-post-trained-amazon-nova-for-abap-and-proprietary-enterprise-code-with-amazon-nova-forge/"
 author: "Redaktur Sinyal AI News (RSAIN)"
 publishedAt: 2026-12-22T19:42:53.000Z
+sitePublishedAt: 2026-12-27T15:07:22Z
+edition: {"date":"2026-12-27","name":"malam"}
+fromReleaseArchive: true
 draft: false
 sourceTitle: "How SAP post-trained Amazon Nova for ABAP and proprietary enterprise code with Amazon Nova Forge"
 categories: ["Kerjasama Industri","Penerapan Industri","Riset & Kebijakan"]
