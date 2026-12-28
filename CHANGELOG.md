@@ -6,6 +6,20 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ## [Belum dirilis]
 
+### Ditambahkan
+
+- **Sumber Meta AI** menambahkan blog resmi `dev.meta.ai` dan parser React Server Components (RSC) Next.js untuk mengambil daftar rilis. [Commit `15bc20e`](https://github.com/vibe-coder-eja/sinyalai-news/commit/15bc20e5bc2d762b0bca499669f4e7e3197fb093)
+- **Pemantauan edisi** menambahkan ringkasan Actions untuk rilis segar dan cadangan, kandidat tertahan, feed gagal, serta hasil deploy dan verifikasi publik. Endpoint `/status/edisi.json` memuat 14 slot edisi terakhir untuk pemantau independen pada 11.05 dan 22.35 WIB. [PR #44](https://github.com/vibe-coder-eja/sinyalai-news/pull/44)
+
+### Diubah
+
+- **Edisi terbaru di beranda** dikelompokkan menurut tanggal dan slot WIB. Waktu terbit di Sinyal AI mengurutkan arsip berita dan RSS, sementara tanggal rilis sumber tetap ditampilkan. Artikel dari rentang cadangan diberi label **Dari arsip rilis**. [PR #43](https://github.com/vibe-coder-eja/sinyalai-news/pull/43)
+
+### Diperbaiki
+
+- **Pemulihan GitHub Pages** membangun ulang edisi dari `main` ketika commit sudah ada tetapi artikel atau RSS belum tersedia. Workflow mengecek URL artikel dan entri RSS setelah deploy. Cron cadangan dijadwalkan 30 menit setelah jadwal utama. [PR #41](https://github.com/vibe-coder-eja/sinyalai-news/pull/41)
+- **Persetujuan pemeriksa fakta** wajib sebelum publikasi. Jika permintaan gagal atau respons tidak valid, draf yang sama diperiksa ulang sekali dengan batas 30 detik per panggilan. Jika tetap gagal, edisi otomatis dapat mencoba kandidat lain dan penerbitan manual dari URL berhenti sebelum menyimpan artikel. [PR #42](https://github.com/vibe-coder-eja/sinyalai-news/pull/42)
+
 ---
 
 ## [0.14.0] — 2026-12-21
