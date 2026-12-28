@@ -8,7 +8,7 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ---
 
-## [0.15.0] — Persiapan rilis
+## [0.15.0] — 2026-12-28
 
 Pembaruan ini mencakup pemulihan deploy edisi, pemeriksaan fakta wajib, tampilan edisi terbaru, dan pemantauan publikasi.
 
