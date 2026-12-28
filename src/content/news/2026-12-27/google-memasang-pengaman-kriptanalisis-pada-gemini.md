@@ -5,6 +5,8 @@ company: "Google"
 source: "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/"
 author: "Redaktur Sinyal AI News (RSAIN)"
 publishedAt: 2026-12-27T14:50:31.000Z
+sitePublishedAt: 2026-12-27T15:07:22Z
+edition: {"date":"2026-12-27","name":"malam"}
 draft: false
 sourceTitle: "Dedicated cryptanalysis safeguards for Gemini"
 categories: ["Rilis Model"]

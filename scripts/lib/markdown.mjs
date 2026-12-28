@@ -145,7 +145,10 @@ export async function writeDraftArticle(params) {
  * @param {string} params.company
  * @param {string} params.source
  * @param {string} [params.author]
- * @param {Date | null} [params.publishedAt]
+ * @param {Date | null} [params.publishedAt] - Tanggal rilis sumber
+ * @param {Date} [params.sitePublishedAt] - Waktu artikel siap diterbitkan di Sinyal AI
+ * @param {{date: string, name: "pagi" | "malam"}} [params.edition]
+ * @param {boolean} [params.fromReleaseArchive]
  * @param {string} params.body
  * @param {string} [params.sourceTitle] - Judul asli di sumber (untuk pembanding topik)
  * @param {string[]} [params.categories] - Kategori editorial (untuk keseimbangan kategori)
@@ -171,6 +174,9 @@ export async function writePublishedArticle(params) {
     `source: "${yamlQuote(params.source)}"`,
     `author: "${yamlQuote(author)}"`,
     `publishedAt: ${publishedAt}`,
+    ...(params.sitePublishedAt ? [`sitePublishedAt: ${params.sitePublishedAt.toISOString()}`] : []),
+    ...(params.edition ? [`edition: ${JSON.stringify(params.edition)}`] : []),
+    ...(params.fromReleaseArchive ? ["fromReleaseArchive: true"] : []),
     `draft: false`,
     ...(params.sourceTitle ? [`sourceTitle: "${yamlQuote(params.sourceTitle)}"`] : []),
     ...(params.categories?.length ? [`categories: ${JSON.stringify(params.categories)}`] : []),

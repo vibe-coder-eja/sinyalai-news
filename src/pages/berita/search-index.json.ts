@@ -16,6 +16,7 @@ export const GET: APIRoute = async () => {
     company: article.data.company,
     date: toIsoDate(article.data.publishedAt),
     dateLabel: formatDate(article.data.publishedAt),
+    ...(article.data.fromReleaseArchive && { fromReleaseArchive: true }),
   }));
 
   return new Response(JSON.stringify(entries), {

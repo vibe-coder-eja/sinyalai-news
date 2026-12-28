@@ -122,6 +122,31 @@ describe("writeDraftArticle", () => {
 });
 
 describe("writePublishedArticle", () => {
+  it("keeps the source date and records the site publication and WIB edition separately", async () => {
+    const { writePublishedArticle } = await import("../markdown.mjs");
+    const { markdown, outPath } = await writePublishedArticle({
+      outDir: "/virtual/news",
+      dateFolder: "2026-12-21",
+      slug: "sinyal",
+      title: "Judul rilis resmi",
+      summary: "Ringkasan rilis",
+      company: "Contoh",
+      source: "https://example.com/announcement",
+      publishedAt: new Date("2026-12-21T18:55:13Z"),
+      sitePublishedAt: new Date("2026-12-27T18:15:00Z"),
+      edition: { date: "2026-12-27", name: "malam" },
+      fromReleaseArchive: true,
+      body: "Isi berita.",
+      dryRun: true,
+    });
+
+    expect(outPath).toBe(path.join("/virtual/news", "2026-12-21", "sinyal.md"));
+    expect(markdown).toContain("publishedAt: 2026-12-21T18:55:13.000Z");
+    expect(markdown).toContain("sitePublishedAt: 2026-12-27T18:15:00.000Z");
+    expect(markdown).toContain('edition: {"date":"2026-12-27","name":"malam"}');
+    expect(markdown).toContain("fromReleaseArchive: true");
+  });
+
   it("writes sourceTitle and categories to the front matter when given", async () => {
     const { writePublishedArticle } = await import("../markdown.mjs");
     const result = await writePublishedArticle({

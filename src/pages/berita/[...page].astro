@@ -306,9 +306,10 @@ function getPageUrl(num: number): string {
       };
       set(".tag", (el) => (el.textContent = entry.company));
       set(".date", (el) => {
-        el.textContent = entry.dateLabel;
+        el.textContent = `Rilis ${entry.dateLabel}`;
         el.setAttribute("datetime", entry.date);
       });
+      set(".archive-label", (el) => (el.hidden = !entry.fromReleaseArchive));
       set(".card-title a", (el) => {
         el.textContent = entry.title;
         el.setAttribute("href", entry.href);

@@ -2,7 +2,7 @@
 import { render } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import ShareButtons from "../../../components/ShareButtons.astro";
-import { formatDate, getPublishedNews, toIsoDate } from "../../../lib/news";
+import { formatDate, getPublishedNews, getSitePublicationDate, toIsoDate } from "../../../lib/news";
 import { withBase } from "../../../lib/url";
 
 export async function getStaticPaths() {
@@ -20,10 +20,16 @@ export async function getStaticPaths() {
 
 const { article } = Astro.props;
 const { Content } = await render(article);
-const { title, summary, company, source, author, publishedAt, updatedAt } = article.data;
+const { title, summary, company, source, author, publishedAt, sitePublishedAt, updatedAt, fromReleaseArchive } = article.data;
 const siteUrl = Astro.site || new URL("https://sinyalai.xyz");
 const pageUrl = new URL(Astro.url.pathname, siteUrl).toString();
-const modifiedAt = updatedAt ?? publishedAt;
+const siteDate = getSitePublicationDate(article);
+const modifiedAt = updatedAt && updatedAt > siteDate ? updatedAt : siteDate;
+const siteDateLabel = sitePublishedAt && new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+}).format(sitePublishedAt);
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -31,7 +37,7 @@ const jsonLd = {
   "headline": title,
   "description": summary,
   "image": [new URL(withBase("/og-default.png"), siteUrl).toString()],
-  "datePublished": publishedAt.toISOString(),
+  "datePublished": siteDate.toISOString(),
   "dateModified": modifiedAt.toISOString(),
   "inLanguage": "id-ID",
   "about": company,
@@ -59,7 +65,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={summary} articleDate={publishedAt.toISOString()} articleCompany={company}>
+<BaseLayout title={title} description={summary} articleDate={siteDate.toISOString()} articleCompany={company}>
   <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
   <article class="container article reveal reveal-1">
     <header class="article-header">
@@ -67,7 +73,11 @@ const jsonLd = {
       <div class="meta">
         <span class="tag">{company}</span>
         <span class="author-tag">Oleh: {author || "Redaktur Sinyal AI News (RSAIN)"}</span>
-        <time datetime={toIsoDate(publishedAt)}>{formatDate(publishedAt)}</time>
+        <span>Rilis sumber <time datetime={toIsoDate(publishedAt)}>{formatDate(publishedAt)}</time></span>
+        {sitePublishedAt && (
+          <span>Terbit di Sinyal AI <time datetime={sitePublishedAt.toISOString()}>{siteDateLabel} WIB</time></span>
+        )}
+        {fromReleaseArchive && <span>Dari arsip rilis</span>}
       </div>
       <h1 class="page-title">{title}</h1>
       <p class="page-lead summary">{summary}</p>

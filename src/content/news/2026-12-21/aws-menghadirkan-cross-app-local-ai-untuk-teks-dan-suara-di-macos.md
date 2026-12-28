@@ -5,6 +5,9 @@ company: "AWS"
 source: "https://aws.amazon.com/blogs/machine-learning/open-source-local-ai-for-text-speech-and-llms-with-memory-on-macos/"
 author: "Redaktur Sinyal AI News (RSAIN)"
 publishedAt: 2026-12-21T18:55:13.000Z
+sitePublishedAt: 2026-12-27T15:07:22Z
+edition: {"date":"2026-12-27","name":"malam"}
+fromReleaseArchive: true
 draft: false
 sourceTitle: "Open source local AI for text, speech, and LLMs with memory on macOS"
 categories: ["Fitur & Skills"]

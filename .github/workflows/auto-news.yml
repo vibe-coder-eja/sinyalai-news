@@ -164,12 +164,13 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           EDITION: ${{ steps.edition.outputs.name }}
+          EDITION_DATE: ${{ steps.edition.outputs.date }}
           LIMIT: ${{ inputs.limit || '3' }}
           DRY_RUN: ${{ inputs.dryRun }}
         run: |
           ARGS="--limit=$LIMIT"
           if [ -n "$EDITION" ]; then
-            ARGS="$ARGS --edition=$EDITION"
+            ARGS="$ARGS --edition=$EDITION --edition-date=$EDITION_DATE"
           fi
           if [ "$DRY_RUN" = "true" ]; then
             ARGS="$ARGS --dry-run"
