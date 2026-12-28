@@ -6,9 +6,15 @@ Semua pembaruan penting, perbaikan teknis, dan peningkatan editorial pada proyek
 
 ## [Belum dirilis]
 
+---
+
+## [0.15.0] — Persiapan rilis
+
+Pembaruan ini mencakup pemulihan deploy edisi, pemeriksaan fakta wajib, tampilan edisi terbaru, dan pemantauan publikasi.
+
 ### Ditambahkan
 
-- **Sumber Meta AI** menambahkan blog resmi `dev.meta.ai` dan parser React Server Components (RSC) Next.js untuk mengambil daftar rilis. [Commit `15bc20e`](https://github.com/vibe-coder-eja/sinyalai-news/commit/15bc20e5bc2d762b0bca499669f4e7e3197fb093)
+- **Meta AI** kini menjadi sumber berita melalui blog resmi `dev.meta.ai`. Parser React Server Components (RSC) Next.js membaca daftar rilisnya. [Commit `15bc20e`](https://github.com/vibe-coder-eja/sinyalai-news/commit/15bc20e5bc2d762b0bca499669f4e7e3197fb093)
 - **Pemantauan edisi** menambahkan ringkasan Actions untuk rilis segar dan cadangan, kandidat tertahan, feed gagal, serta hasil deploy dan verifikasi publik. Endpoint `/status/edisi.json` memuat 14 slot edisi terakhir untuk pemantau independen pada 11.05 dan 22.35 WIB. [PR #44](https://github.com/vibe-coder-eja/sinyalai-news/pull/44)
 
 ### Diubah
