@@ -142,9 +142,17 @@ Keluarkan HANYA objek JSON valid tanpa teks tambahan:
 }
 Jika ada pelanggaran fakta, set "approved": false dan isi "problems" dengan daftar singkat dan spesifik dalam Bahasa Indonesia.`;
 
+export class FactCheckUnavailableError extends Error {
+  constructor(cause) {
+    super(`Pemeriksaan fakta belum selesai: ${cause.message}`, { cause });
+    this.name = "FactCheckUnavailableError";
+  }
+}
+
 /**
  * Pemeriksa fakta berbasis AI (membandingkan artikel terhadap sumber resmi).
- * Bila panggilan API gagal (jaringan/timeout), fallback meloloskan artikel agar pipeline tidak macet.
+ * Ulangi satu kali bila permintaan gagal atau hasilnya tidak bisa dipakai.
+ * @throws {FactCheckUnavailableError} Bila pemeriksa tidak memberikan keputusan yang valid.
  *
  * @param {object} params
  * @param {{ title: string, summary: string, body: string }} params.article
@@ -156,9 +164,8 @@ Jika ada pelanggaran fakta, set "approved": false dan isi "problems" dengan daft
  * @param {string} [params.apiKey]
  * @param {string} [params.model]
  * @param {"none"|"minimal"|"low"|"medium"|"high"|"xhigh"} [params.reasoningEffort="medium"]
- * @param {number} [params.timeoutMs=60000]
- * @param {(err: Error) => void} [params.onFallback]
- * @returns {Promise<{ approved: boolean, problems: string[], skipped?: boolean }>}
+ * @param {number} [params.timeoutMs=30000]
+ * @returns {Promise<{ approved: boolean, problems: string[] }>}
  */
 export async function factCheckArticleWithAI({
   article,
@@ -170,11 +177,10 @@ export async function factCheckArticleWithAI({
   apiKey,
   model = DEFAULT_MODEL,
   reasoningEffort = "medium",
-  timeoutMs = 60000,
-  onFallback = () => {},
+  timeoutMs = 30000,
 }) {
   if (!apiKey) {
-    return { approved: true, problems: [], skipped: true };
+    throw new FactCheckUnavailableError(new Error("OpenAI API key is required"));
   }
 
   const userPrompt = [
@@ -193,25 +199,36 @@ export async function factCheckArticleWithAI({
     `</artikel>`,
   ].join("\n");
 
-  try {
-    const { parsed } = await requestOpenAIJson({
-      apiKey,
-      model,
-      reasoningEffort,
-      timeoutMs,
-      messages: [
-        { role: "system", content: FACTCHECK_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-    });
+  const messages = [
+    { role: "system", content: FACTCHECK_SYSTEM_PROMPT },
+    { role: "user", content: userPrompt },
+  ];
 
-    const problems = Array.isArray(parsed?.problems)
-      ? parsed.problems.map((p) => String(p).trim()).filter(Boolean)
-      : [];
-    const approved = parsed?.approved !== false && problems.length === 0;
-    return { approved, problems };
-  } catch (err) {
-    onFallback(err);
-    return { approved: true, problems: [], skipped: true };
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const { parsed } = await requestOpenAIJson({
+        apiKey,
+        model,
+        reasoningEffort,
+        timeoutMs,
+        messages,
+      });
+
+      const { approved, problems } = parsed ?? {};
+      if (
+        typeof approved !== "boolean" ||
+        !Array.isArray(problems) ||
+        problems.some((problem) => typeof problem !== "string" || !problem.trim()) ||
+        approved !== (problems.length === 0)
+      ) {
+        throw new Error("Respons pemeriksa fakta tidak valid");
+      }
+
+      return { approved, problems: problems.map((problem) => problem.trim()) };
+    } catch (error) {
+      if (attempt === maxAttempts) throw new FactCheckUnavailableError(error);
+      console.warn(`      ⚠️ Pemeriksaan fakta gagal (${error.message}). Mencoba sekali lagi.`);
+    }
   }
 }

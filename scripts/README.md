@@ -91,6 +91,10 @@ Edit `scripts/sources.json`:
 - `type: "page"` — placeholder manual (skip fetch)  
 - `enabled: false` — diabaikan  
 
+## Pemeriksaan fakta sebelum publikasi
+
+`generate-news.mjs` dan `publish-url.mjs` mewajibkan persetujuan eksplisit dari pemeriksa fakta sebelum menulis artikel. Jika pemeriksa menemukan masalah, penulis menerima umpan balik untuk memperbaiki draf. Jika API gagal, waktu habis, atau respons tidak valid, pemeriksaan draf yang sama diulang sekali dengan batas 30 detik per panggilan. Jika tetap gagal, edisi otomatis mencoba kandidat lain ketika tersedia. Publikasi manual dari URL berhenti dan tidak menulis artikel.
+
 ## Aturan penulisan berita (penulis AI)
 
 Berlaku untuk berita otomatis `generate-news.mjs`, sumber kebenarannya ada di `SYSTEM_PROMPT` (`lib/ai-writer.mjs`) dan `lib/validate.mjs`. Artikel yang sudah terbit tidak ditulis ulang.
