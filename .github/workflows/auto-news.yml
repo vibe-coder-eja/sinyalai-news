@@ -2,14 +2,12 @@ name: Automated News Pipeline (RSAIN)
 
 # Pemicu utama: pemicu eksternal (cron-job.org) memanggil workflow_dispatch tepat 10:35 dan
 # 22:05 WIB dengan nama edisi eksplisit (lihat docs/jadwal-tayang.md).
-# Cron GitHub di bawah hanya cadangan: antrean schedule GitHub bisa molor 4-16 jam, jadi run
-# terjadwal dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir.
+# Cron GitHub memeriksa dan memulihkan edisi paling cepat 30 menit setelah jadwal utama.
 on:
   schedule:
-    # 10:35 WIB (UTC+7) = 03:35 UTC (menghindari antrean padat di menit :00 dan :30)
-    - cron: '35 3 * * *'
-    # 22:05 WIB (UTC+7) = 15:05 UTC (menghindari antrean padat di menit :00)
-    - cron: '5 15 * * *'
+    # 11:05 WIB dan 22:35 WIB.
+    - cron: '5 4 * * *'
+    - cron: '35 15 * * *'
   workflow_dispatch:
     inputs:
       edition:
@@ -32,7 +30,14 @@ on:
         default: false
         type: boolean
 
+      forceGenerate:
+        description: 'Tambah artikel secara manual jika edisi ini sudah terverifikasi tayang'
+        required: false
+        default: false
+        type: boolean
+
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -46,6 +51,7 @@ concurrency:
 jobs:
   generate-and-deploy:
     name: Generate News & Deploy
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -58,57 +64,102 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # Edisi: input dispatch (pagi/malam) > jadwal cron yang memicu > tebak dari jam WIB (04:00-18:59 pagi, lainnya malam).
-      # Run terjadwal dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir
-      # (penanda "edition=<nama>" ada di pesan commit). Dispatch selalu jalan.
-      - name: Resolve edition and check duplicate broadcast
+      - name: Resolve edition and find its publication commit
         id: edition
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
           INPUT_EDITION: ${{ inputs.edition }}
           CRON: ${{ github.event.schedule }}
         run: |
-          EDITION=""
+          RUN_AT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          export TZ=Asia/Jakarta
+          EDITION_DATE=$(date -d "$RUN_AT" +%F)
+          HOUR=$(date -d "$RUN_AT" +%-H)
+          TIME=$(date -d "$RUN_AT" +%H%M)
+
           if [ "$INPUT_EDITION" = "pagi" ] || [ "$INPUT_EDITION" = "malam" ]; then
             EDITION="$INPUT_EDITION"
-          elif [ "$CRON" = "35 3 * * *" ]; then
+          elif [ "$CRON" = "5 4 * * *" ]; then
             EDITION="pagi"
-          elif [ "$CRON" = "5 15 * * *" ]; then
+          elif [ "$CRON" = "35 15 * * *" ]; then
             EDITION="malam"
+          elif [ "$HOUR" -ge 4 ] && [ "$HOUR" -lt 19 ]; then
+            EDITION="pagi"
           else
-            HOUR_WIB=$(TZ=Asia/Jakarta date +%-H)
-            if [ "$HOUR_WIB" -ge 4 ] && [ "$HOUR_WIB" -lt 19 ]; then
-              EDITION="pagi"
-            else
-              EDITION="malam"
-            fi
+            EDITION="malam"
           fi
-          echo "name=$EDITION" >> "$GITHUB_OUTPUT"
-          echo "Edisi: $EDITION"
 
-          SKIP=false
-          if [ "$EVENT_NAME" = "schedule" ] && [ -n "$EDITION" ]; then
-            if [ -n "$(git log --since='20 hours ago' --grep="edition=$EDITION" --format=%h origin/main)" ]; then
-              SKIP=true
-              echo "::notice title=Run cadangan dilewati::Edisi $EDITION sudah tayang dalam 20 jam terakhir."
-            fi
+          # Cron yang mulai setelah tengah malam masih merujuk slot sebelumnya.
+          if { [ "$CRON" = "5 4 * * *" ] && (( 10#$TIME < 1035 )); } ||
+             { [ "$CRON" = "35 15 * * *" ] && (( 10#$TIME < 2205 )); } ||
+             { [ "$EDITION" = "malam" ] && [ "$HOUR" -lt 4 ]; }; then
+            EDITION_DATE=$(date -d "$EDITION_DATE -1 day" +%F)
           fi
-          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+
+          MATCH_ARGS=(--fixed-strings --all-match
+            --grep='chore(news): automated edition broadcast [skip ci]'
+            --grep="edition=$EDITION")
+          COMMIT=$(git log -1 --format=%H "${MATCH_ARGS[@]}" --grep="edition-date=$EDITION_DATE" HEAD)
+
+          # Kenali commit dari workflow lama saat beralih ke penanda tanggal edisi.
+          if [ -z "$COMMIT" ]; then
+            SINCE=$(date -d "$EDITION_DATE 00:00:00" --iso-8601=seconds)
+            while read -r SHA COMMITTED_AT; do
+              BODY=$(git show -s --format=%B "$SHA")
+              if [[ "$BODY" == *edition-date=* ]]; then
+                continue
+              fi
+              COMMIT_DATE=$(date -d "$COMMITTED_AT" +%F)
+              if [ "$EDITION" = "malam" ] && [ "$(date -d "$COMMITTED_AT" +%-H)" -lt 4 ]; then
+                COMMIT_DATE=$(date -d "$COMMIT_DATE -1 day" +%F)
+              fi
+              if [ "$COMMIT_DATE" = "$EDITION_DATE" ]; then
+                COMMIT="$SHA"
+                break
+              fi
+            done < <(git log --since-as-filter="$SINCE" --format='%H %cI' "${MATCH_ARGS[@]}" HEAD)
+          fi
+
+          {
+            echo "name=$EDITION"
+            echo "date=$EDITION_DATE"
+            echo "commit=$COMMIT"
+          } >> "$GITHUB_OUTPUT"
+          echo "Edisi: $EDITION_DATE / $EDITION"
 
       - name: Set up Node.js
-        if: steps.edition.outputs.skip != 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
+      - name: Check whether the edition is already live
+        id: plan
+        env:
+          COMMIT: ${{ steps.edition.outputs.commit }}
+          FORCE_GENERATE: ${{ inputs.forceGenerate }}
+          DRY_RUN: ${{ inputs.dryRun }}
+        run: |
+          MODE=generate
+          if [ "$DRY_RUN" != "true" ] && [ -n "$COMMIT" ]; then
+            if node scripts/verify-edition.mjs "$COMMIT"; then
+              if [ "$FORCE_GENERATE" != "true" ]; then
+                MODE=live
+              fi
+            else
+              MODE=recover
+            fi
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Mode edisi: $MODE" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Install dependencies
-        if: steps.edition.outputs.skip != 'true'
+        if: steps.plan.outputs.mode != 'live'
         run: npm ci
 
       - name: Run automated AI news generation
         id: generate
-        if: steps.edition.outputs.skip != 'true'
+        if: steps.plan.outputs.mode == 'generate'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
@@ -126,29 +177,34 @@ jobs:
           node scripts/generate-news.mjs $ARGS
 
       - name: Run test suite
-        if: steps.edition.outputs.skip != 'true'
+        if: steps.plan.outputs.mode != 'live'
         run: npm run test
 
-      - name: Build static site with Astro
-        if: steps.edition.outputs.skip != 'true'
+      - name: Validate generated content with Astro
+        if: steps.plan.outputs.mode == 'generate'
         run: npm run build
 
       # Commit hanya setelah test & build lulus, agar artikel rusak tidak masuk ke main.
       - name: Commit and push new articles to main branch
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true }}
+        id: publish
+        if: ${{ steps.plan.outputs.mode == 'generate' && inputs.dryRun != true }}
         env:
           EDITION: ${{ steps.edition.outputs.name }}
+          EDITION_DATE: ${{ steps.edition.outputs.date }}
         run: |
           if [ -n "$(git status --porcelain src/content/news)" ]; then
             git config --global user.name "Redaktur Sinyal AI News (RSAIN)"
             git config --global user.email "rsain@sinyalai.users.noreply.github.com"
             git add src/content/news/
-            # Penanda edition=<nama> dipakai penjaga run cadangan di atas.
-            git commit -m "chore(news): automated edition broadcast [skip ci]" -m "edition=${EDITION:-auto}"
+            git commit -m "chore(news): automated edition broadcast [skip ci]" \
+              -m "$(printf 'edition=%s\nedition-date=%s' "$EDITION" "$EDITION_DATE")"
             # main bisa berubah selama job berjalan (mis. PR di-merge). Tarik dulu dengan rebase
             # agar push tidak ditolak dan artikel edisi ini tidak hilang. Ulangi bila ada yang menyela.
             for attempt in 1 2 3; do
-              git pull --rebase origin main && git push origin main && exit 0
+              if git pull --rebase origin main && git push origin main; then
+                echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
               echo "Push gagal pada percobaan $attempt, mengulang..."
               git rebase --abort 2>/dev/null || true
               sleep $((attempt * 5))
@@ -159,39 +215,44 @@ jobs:
             echo "Tidak ada artikel baru yang dihasilkan pada jadwal tayang ini."
           fi
 
-      # Setelah rebase, main mungkin memuat perubahan kode baru. Bangun ulang agar situs yang
-      # di-deploy sama dengan isi main, bukan snapshot saat job dimulai.
-      - name: Rebuild site from synced main
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true }}
+      - name: Build site from main for publication
+        id: build
+        if: steps.plan.outputs.mode == 'recover' || steps.publish.outputs.commit != ''
         run: npm run build
 
       - name: Upload GitHub Pages artifact
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true }}
+        if: steps.build.outcome == 'success'
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
       - name: Deploy to GitHub Pages
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true }}
-        id: deployment
+        if: steps.build.outcome == 'success'
         uses: actions/deploy-pages@v5
 
-      # Situs tetap di-deploy di atas. Pelaporan kuota:
+      - name: Verify public article URLs and RSS
+        if: steps.build.outcome == 'success'
+        env:
+          COMMIT: ${{ steps.publish.outputs.commit || steps.edition.outputs.commit }}
+        run: node scripts/verify-edition.mjs "$COMMIT" 5
+
+      # Laporkan hasil generasi setelah publikasi terverifikasi, atau ketika tidak ada artikel baru.
       # - kuota terpenuhi: tutup issue edisi ini bila masih terbuka (mis. setelah run ulang berhasil).
       # - 0 berita tayang: buka (atau perbarui) satu issue per edisi per hari dan buat run MERAH
       #   supaya GitHub mengirim notifikasi gagal.
       # - 1 sampai (kuota-1) berita: cukup peringatan di log run, tanpa membuka issue baru.
       #   Kekurangan kecil umum terjadi di akhir pekan dan hari libur saat stok sumber tipis.
       - name: Report edition quota
-        if: ${{ steps.edition.outputs.skip != 'true' && inputs.dryRun != true && steps.generate.outputs.published != '' }}
+        if: ${{ inputs.dryRun != true && steps.generate.outputs.published != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISHED: ${{ steps.generate.outputs.published }}
           QUOTA: ${{ steps.generate.outputs.quota }}
           LABEL: ${{ steps.generate.outputs.label }}
+          EDITION_DATE: ${{ steps.edition.outputs.date }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          TITLE="Kuota edisi belum terpenuhi: $LABEL, $(TZ=Asia/Jakarta date +%F)"
+          TITLE="Kuota edisi belum terpenuhi: $LABEL, $EDITION_DATE"
           EXISTING=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
 
           if [ "$PUBLISHED" -ge "$QUOTA" ]; then

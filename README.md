@@ -103,7 +103,7 @@ Workflow di `.github/workflows/`:
 |---|---|
 | `ci.yml` | Test dan build pada PR dan push ke `main` |
 | `deploy.yml` | Test, build, dan deploy ke GitHub Pages saat push ke `main` |
-| `auto-news.yml` | Generate berita edisi pagi (10:35 WIB) dan malam (22:05 WIB), lalu deploy. Pemicu utama eksternal, cron GitHub sebagai cadangan. Bila 0 berita tayang, run gagal dan satu issue dibuka; issue ditutup otomatis saat kuota terpenuhi di run ulang |
+| `auto-news.yml` | Generate berita edisi pagi (10:35 WIB) dan malam (22:05 WIB), lalu deploy. Pemicu utama eksternal, cron GitHub sebagai cadangan. Jika commit edisi sudah ada, workflow memverifikasi URL artikel dan RSS serta memulihkan deploy yang belum tayang. Bila 0 berita tayang, run gagal dan satu issue dibuka; issue ditutup otomatis saat kuota terpenuhi di run ulang |
 | `publish-url.yml` | Manual. Terbitkan 1 berita langsung dari URL artikel/blog bebas (termasuk di luar `sources.json`), validasi, lalu deploy |
 | `reset-konten.yml` | Manual. Arsipkan berita lama dan tulis ulang ke branch baru untuk ditinjau |
 | `release.yml` | Saat tag `v*` didorong, buat GitHub Release dari bagian versi yang sama di `CHANGELOG.md` |

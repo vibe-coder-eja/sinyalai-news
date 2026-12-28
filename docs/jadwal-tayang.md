@@ -11,11 +11,11 @@ Cron bawaan GitHub Actions (`on: schedule`) tidak menjamin ketepatan. Pada 6–1
 | Lapisan | Peran |
 | --- | --- |
 | Pemicu eksternal (cron-job.org) | **Utama.** Memanggil `workflow_dispatch` tepat waktu dengan nama edisi eksplisit. |
-| Cron GitHub di `auto-news.yml` | **Cadangan.** Dilewati bila edisi yang sama sudah tayang dalam 20 jam terakhir. |
+| Cron GitHub di `auto-news.yml` | **Cadangan.** Dijadwalkan pukul 11:05 dan 22:35 WIB untuk memeriksa edisi pagi dan malam. |
 
-Penjaga cadangan membaca penanda `edition=<nama>` di pesan commit `chore(news): automated edition broadcast`. Bila pemicu eksternal gagal atau tidak menghasilkan artikel, cron GitHub yang molor tetap menayangkan edisi itu.
+Workflow mencari commit berdasarkan tanggal edisi di WIB dan nama edisi. Jika commit sudah ada, workflow mengecek setiap URL artikel dan entri RSS di domain publik. Jika ada yang belum tersedia, workflow membangun ulang `main` yang memuat artikel tersebut dan deploy ulang. Jika commit edisi belum ada, workflow membuat artikel seperti biasa.
 
-Run `workflow_dispatch` (pemicu eksternal atau manual dari tab Actions) selalu jalan dan tidak melewati penjaga.
+Sesudah deploy, workflow menunggu URL artikel dan RSS tersedia, dengan maksimal lima percobaan. Run gagal jika verifikasi tetap gagal. Untuk memulihkan deploy, jalankan ulang workflow asli dari Actions agar tanggal edisi tetap sama. Jika edisi sudah terverifikasi dan redaksi ingin menambah artikel, jalankan manual dengan `forceGenerate`. Mode `dryRun` tetap bisa digunakan untuk simulasi.
 
 ## Aturan isi per edisi
 
@@ -68,4 +68,4 @@ Klik *Test run* pada job. Run baru bernama "Automated News Pipeline (RSAIN)" aka
 
 ## Kuota tidak terpenuhi
 
-Bila rilis dalam batas usia edisi (2 hari) kurang dari kuota, pipeline mengulang seleksi dengan batas cadangan 7 hari. Jika kuota masih belum terpenuhi, langkah akhir workflow membuka issue "Kuota edisi belum terpenuhi: <edisi>, <tanggal>" (satu per edisi per hari) dan membuat run gagal bila 0 berita tayang, sehingga GitHub mengirim notifikasi. Situs tetap di-deploy sebelum run ditandai gagal.
+Bila rilis dalam batas usia edisi (2 hari) kurang dari kuota, pipeline mengulang seleksi dengan batas cadangan 7 hari. Jika kuota masih belum terpenuhi, langkah akhir workflow membuka issue "Kuota edisi belum terpenuhi: <edisi>, <tanggal>" (satu per edisi per hari) dan membuat run gagal bila 0 berita tayang, sehingga GitHub mengirim notifikasi. Jika tidak ada artikel baru, workflow langsung melaporkan kuota tanpa memicu deploy.
